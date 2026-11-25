@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}{{ cfg.NOMBRE }} · Gelatinas decoradas para fiestas en Cuernavaca{% endblock %}</title>
+<meta name="description" content="{% block meta %}{{ cfg.DESCRIPCION }}{% endblock %}">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/tienda/logo-flor.svg">
+<link rel="apple-touch-icon" href="/tienda/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="{{ cfg.COLOR_TEMA }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ cfg.NOMBRE }}">
+<meta property="og:title" content="{% block og_titulo %}{{ cfg.NOMBRE }} · {{ cfg.ESLOGAN }}{% endblock %}">
+<meta property="og:description" content="{{ cfg.DESCRIPCION }}">
+{% block og_imagen_meta %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+{% block head %}{% endblock %}
+<link rel="stylesheet" href="/static/rb.css?v={{ ASSET_V.css }}">
+<link rel="stylesheet" href="/tienda/tienda.css?v={{ ASSET_V.tcss }}">
+</head>
+<body class="ep">
+<header class="ep-hd">
+  <div class="ep-hd-in">
+    <button class="ep-burger" aria-label="Abrir menú" aria-controls="epMenu" onclick="epMenu(true)">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a href="/" class="ep-logo"><img src="/tienda/logo-flor.svg" alt="" width="30" height="30">Eterna <span>Primavera</span></a>
+    <form class="ep-buscar" action="/buscar" role="search">
+      <input name="q" placeholder="Buscar un diseño…" value="{{ q or '' }}" autocomplete="off" aria-label="Buscar">
+    </form>
+    <nav class="ep-iconos">
+      <a href="{{ '/admin' if usuario and usuario.es_admin else '/cuenta' }}" class="ep-cuenta" title="{{ 'Hola, ' ~ usuario.primer_nombre if usuario else 'Mi cuenta' }}">
+        <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>{{ usuario.primer_nombre if usuario else 'Entrar' }}</span>
+      </a>
+      <a href="/carrito" class="ep-carrito" aria-label="Carrito">
+        <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 4h2.2l2.3 11h10.8l2.2-8H6.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9.5" cy="19.5" r="1.6" fill="currentColor"/><circle cx="17" cy="19.5" r="1.6" fill="currentColor"/></svg>
+        <span class="cart-n" id="cartN" hidden>0</span>
+      </a>
+    </nav>
+  </div>
+  <nav class="ep-cats" aria-label="Categorías">
+    <a href="/" class="{{ 'on' if request.url.path == '/' }}">Todo</a>
+    {% set activa = clave if clave is defined and clave else (p.categoria if p is defined and p and p.categoria is defined else '') %}
+    {% for k, nombre in menu %}<a href="/categoria/{{ k }}" class="{{ 'on' if k == activa }}">{{ nombre }}</a>{% endfor %}
+  </nav>
+</header>
+<div class="ep-velo" onclick="epMenu(false)"></div>
+<aside class="ep-menu-movil" id="epMenu" aria-label="Menú" aria-hidden="true">
+  <div class="ep-mm-cab">
+    <a href="/" class="ep-logo"><img src="/tienda/logo-flor.svg" alt="" width="30" height="30">Eterna <span>Primavera</span></a>
+    <button class="ep-mm-cerrar" onclick="epMenu(false)" aria-label="Cerrar menú">×</button>
+  </div>
+  <form class="ep-mm-buscar" action="/buscar" role="search">
+    <input name="q" placeholder="Buscar un diseño…" autocomplete="off" aria-label="Buscar">
+  </form>
+  <div class="ep-mm-titulo">Categorías</div>
+  <nav class="ep-mm-cats">
+    <a href="/" class="{{ 'on' if request.url.path == '/' }}"><span class="ep-mm-ico"><img src="/tienda/logo-flor.svg" alt="" style="width:30px;height:30px;border-radius:0"></span><b>Todo el catálogo</b><i>›</i></a>
+    {% for k, nombre in menu %}
+    <a href="/categoria/{{ k }}" class="{{ 'on' if request.url.path == '/categoria/' ~ k }}">
+      {% if k == 'despedidas' %}<span class="ep-mm-ico">🥂</span>{% elif menu_foto.get(k) %}<img src="{{ menu_foto[k] }}" alt="" loading="lazy">{% else %}<span class="ep-mm-ico">🍮</span>{% endif %}
+      <b>{{ nombre }}</b><i>›</i>
+    </a>
+    {% endfor %}
+  </nav>
+  <div class="ep-mm-titulo">Tu cuenta</div>
+  <nav class="ep-mm-links">
+    <a href="/carrito">🛒 Mi carrito <span class="ep-mm-n" id="cartN2" hidden></span></a>
+    {% if usuario %}
+    <a href="/cuenta">👤 Mi cuenta ({{ usuario.primer_nombre }})</a>
+    {% if usuario.es_admin %}<a href="/admin">⚙️ Administrar tienda</a>{% endif %}
+    <a href="/cuenta/salir">↩︎ Cerrar sesión</a>
+    {% else %}
+    <a href="/cuenta/entrar">👤 Iniciar sesión</a>
+    {% endif %}
+    <a href="/preguntas-frecuentes">❓ Preguntas frecuentes</a>
+  </nav>
+  {% if cfg.WHATSAPP %}<a class="ep-mm-wa" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', tengo una pregunta') }}" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>{% endif %}
+</aside>
+
+<main>{% block contenido %}{% endblock %}</main>
+
+<footer class="ep-ft">
+  <div class="ep-ft-in">
+    <div>
+      <a href="/" class="ep-logo"><img src="/tienda/logo-flor.svg" alt="" width="30" height="30">Eterna <span>Primavera</span></a>
+      <p>{{ cfg.ESLOGAN }}.<br>Hechas bajo pedido en {{ cfg.ENTREGA_CIUDAD }}.</p>
+    </div>
+    <div><b>Compras</b><a href="/preguntas-frecuentes#pedidos">Cómo pedir</a><a href="/preguntas-frecuentes#pagos">Formas de pago</a><a href="/preguntas-frecuentes#envios">Entregas</a><a href="/cuenta">Mi cuenta</a></div>
+    <div><b>{{ cfg.NOMBRE }}</b><a href="/preguntas-frecuentes">Preguntas frecuentes</a><a href="/aviso-de-privacidad">Aviso de privacidad</a><a href="/terminos-y-condiciones">Términos y condiciones</a></div>
+    <div><b>Contacto</b>
+      {% if cfg.WHATSAPP %}<a href="https://wa.me/{{ cfg.WHATSAPP }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+      {% if cfg.TELEFONO %}<span>{{ cfg.TELEFONO }}</span>{% endif %}
+      {% if cfg.FACEBOOK %}<a href="{{ cfg.FACEBOOK }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
+      {% if cfg.INSTAGRAM %}<a href="{{ cfg.INSTAGRAM }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+      <span class="ep-ft-mp">🔒 Pagos seguros con Mercado Pago</span>
+    </div>
+  </div>
+  <div class="ep-ft-copy">{{ cfg.NOMBRE }} · {{ 2026 }}</div>
+</footer>
+{% if cfg.WHATSAPP %}
+<a class="ep-wa" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', tengo una pregunta') }}" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+  <svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.3.7-1.4 1.3-2 1.3-.5.1-1.2.1-3.9-1-3.3-1.4-5.4-4.7-5.5-4.9-.2-.2-1.3-1.7-1.3-3.3s.8-2.3 1.1-2.7c.3-.3.6-.4.8-.4h.6c.2 0 .5 0 .7.5l1 2.2c.1.2.1.4 0 .6l-.3.5-.5.6c-.2.2-.3.4-.1.7.2.3.9 1.6 2 2.5 1.4 1.2 2.5 1.6 2.9 1.8.3.1.5.1.7-.1l1-1.2c.2-.3.5-.3.8-.2l2 1c.3.1.5.2.6.3.1.2.1.9-.2 1.6z"/></svg>
+</a>
+{% endif %}
+<script src="/static/rb.js?v={{ ASSET_V.js }}"></script>
+<script>
+function epMenu(abrir){
+  document.body.classList.toggle('menu-abierto', abrir);
+  document.getElementById('epMenu').setAttribute('aria-hidden', abrir ? 'false' : 'true');
+  if (abrir) { const n = document.getElementById('cartN'), n2 = document.getElementById('cartN2');
+    if (n && n2) { n2.textContent = n.textContent; n2.hidden = n.hidden; } }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') epMenu(false); });
+// deslizar a la izquierda para cerrar
+(() => { let x0 = null; const m = document.getElementById('epMenu');
+  m.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+  m.addEventListener('touchend', e => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) epMenu(false); x0 = null; }); })();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

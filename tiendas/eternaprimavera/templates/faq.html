@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Preguntas frecuentes · {{ cfg.NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="ep-sec ep-texto">
+  <h1>Preguntas frecuentes</h1>
+  {% for f in cfg.PREGUNTAS %}
+  <details class="ep-faq" id="{{ f.id }}" {{ 'open' if loop.first }}><summary>{{ f.pregunta }}</summary><p>{{ f.respuesta }}</p></details>
+  {% endfor %}
+  {% if cfg.WHATSAPP %}<p>¿Otra duda? <a class="subraya" href="https://wa.me/{{ cfg.WHATSAPP }}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>{% endif %}
+</section>
+{% endblock %}

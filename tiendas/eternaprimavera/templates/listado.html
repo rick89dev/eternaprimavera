@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_tarjeta.html" import tarjeta %}
+{% block titulo %}{{ titulo }} · {{ cfg.NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="ep-sec">
+  <div class="ep-migas"><a href="/">Catálogo</a> › <b>{{ titulo }}</b></div>
+  <div class="ep-listado-cab">
+    <h1>{{ titulo }}</h1>
+    {% if clave %}
+    <form class="ep-orden"><label>Ordenar <select name="orden" onchange="this.form.submit()">
+      <option value="nuevos" {{ 'selected' if orden == 'nuevos' }}>Más recientes</option>
+      <option value="precio_asc" {{ 'selected' if orden == 'precio_asc' }}>Menor precio</option>
+      <option value="precio_desc" {{ 'selected' if orden == 'precio_desc' }}>Mayor precio</option>
+    </select></label></form>
+    {% endif %}
+  </div>
+  {% if productos %}
+  <div class="ep-grid">{% for p in productos %}{{ tarjeta(p) }}{% endfor %}</div>
+  {% else %}
+  <div class="ep-vacio"><p>{% if q %}No encontramos diseños con “{{ q }}”.{% else %}Aún no hay diseños aquí.{% endif %}</p><a class="ep-btn" href="/">Ver todo el catálogo</a></div>
+  {% endif %}
+</section>
+{% endblock %}

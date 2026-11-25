@@ -1,0 +1,25 @@
+{% macro tarjeta(p, sello='') %}
+<a class="ep-card" href="/producto/{{ p.slug }}">
+  <span class="ep-card-img">
+    {% if p.foto %}<img src="{{ p.foto }}" alt="{{ p.nombre }}" loading="lazy" width="500" height="500">{% endif %}
+    {% if p.categoria == 'despedidas' %}<i class="ep-sello oscuro">+18</i>{% elif p.descuento_pct %}<i class="ep-sello">-{{ p.descuento_pct }}%</i>{% elif p.destacado %}<i class="ep-sello">★ Favorita</i>{% endif %}
+  </span>
+  <span class="ep-card-b">
+    <b>{{ p.nombre }}</b>
+    {% if p.resumen %}<small>{{ p.resumen }}</small>{% endif %}
+    <span class="ep-card-pie">
+      <span class="ep-precio">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <em>c/u</em></span>
+      <span class="ep-chip">Cotizar</span>
+    </span>
+  </span>
+</a>
+{% endmacro %}
+
+{% macro fila(titulo, productos, sello='', liga='') %}
+{% if productos %}
+<section class="ep-sec">
+  <h2>{{ titulo }}{% if liga %} <a href="{{ liga }}">Ver todo ›</a>{% endif %}</h2>
+  <div class="ep-grid">{% for p in productos %}{{ tarjeta(p, sello) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endmacro %}

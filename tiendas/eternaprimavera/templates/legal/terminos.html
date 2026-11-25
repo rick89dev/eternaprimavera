@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Términos y condiciones · {{ cfg.NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="ep-sec ep-texto">
+  <h1>Términos y condiciones</h1>
+  <p><small>Última actualización: {{ cfg.ACTUALIZACION_LEGAL }}</small></p>
+  <h2>1. Quiénes somos</h2>
+  <p>{{ cfg.NOMBRE }} elabora gelatinas decoradas y postres bajo pedido para entrega en {{ cfg.ENTREGA_CIUDAD }}.</p>
+  <h2>2. Pedidos</h2>
+  <p>Cada pedido se elabora para la fecha que eliges, con al menos {{ cfg.ANTICIPACION_DIAS }} días de anticipación y sujeto al cupo disponible ese día. Las fotos del catálogo son de trabajos anteriores: cada gelatina se hace a mano, por lo que puede haber variaciones ligeras de color y decoración.</p>
+  <h2>3. Precios y pago</h2>
+  <p>Los precios están en pesos mexicanos e incluyen IVA cuando aplique. El pago se realiza en línea a través de Mercado Pago; {{ cfg.NOMBRE }} no recibe ni guarda los datos de tu tarjeta. Tu pedido y tu fecha quedan apartados cuando Mercado Pago confirma el pago. Si el pago no se completa dentro del tiempo indicado, el apartado se cancela y la fecha se libera.</p>
+  <h2>4. Entrega</h2>
+  <p>El lugar y la hora de entrega se acuerdan por WhatsApp. Te pedimos estar disponible en el horario acordado; las gelatinas deben mantenerse en refrigeración.</p>
+  <h2>5. Cambios y cancelaciones</h2>
+  <p>Al ser un producto perecedero hecho a pedido, los cambios de fecha o cancelaciones dependen de la anticipación con la que nos avises. Escríbenos por WhatsApp lo antes posible y buscaremos una solución.</p>
+  <h2>6. Diseños con imágenes</h2>
+  <p>Si envías una foto o imagen para imprimir, confirmas que tienes derecho a usarla.</p>
+  <h2>7. Contenido para adultos</h2>
+  <p>Los diseños marcados como +18 solo se venden a mayores de edad para eventos de adultos.</p>
+</section>
+{% endblock %}

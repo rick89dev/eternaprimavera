@@ -1,0 +1,5 @@
+/* Admin con los colores de la tienda */
+:root{--oro:#e2456b;--oro2:#c7335a}
+.ad-hd{background:#3a2a2a}
+.ad-marca{font-family:Georgia,serif;font-weight:800;font-size:20px;color:#fff;text-decoration:none;white-space:nowrap}
+.entrega-fecha{background:#fff3f6;border-left:5px solid #e2456b;padding:10px 14px;font-size:17px}

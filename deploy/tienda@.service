@@ -1,0 +1,21 @@
+# Una instancia por tienda:  systemctl enable --now tienda@eternaprimavera
+# Puerto y datos salen de /etc/tiendas/<tienda>.env
+[Unit]
+Description=Tienda %i (motor Eterlabs)
+After=network.target
+
+[Service]
+User=tiendas
+Group=tiendas
+WorkingDirectory=/srv/tiendas/app
+Environment=TIENDA=%i
+EnvironmentFile=/etc/tiendas/%i.env
+ExecStart=/bin/sh -c 'exec /srv/tiendas/app/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port $PUERTO --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1'
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/srv/tiendas/datos
+
+[Install]
+WantedBy=multi-user.target

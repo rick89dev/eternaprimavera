@@ -1,0 +1,104 @@
+"""
+Configuración del motor de tienda.
+
+Cada negocio es una "tienda": una carpeta en tiendas/<clave>/ con su tienda.toml (marca, categorías,
+módulos encendidos), sus plantillas y su estilo. Se elige con la variable de entorno TIENDA.
+Los secretos (llaves, tokens) van en el .env de la tienda, nunca en el tienda.toml.
+"""
+import os
+import tomllib
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _cargar_env(ruta: Path) -> None:
+    """Lee KEY=VALOR de .env (sin pisar variables ya definidas)."""
+    if not ruta.exists():
+        return
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        k, v = linea.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_cargar_env(BASE_DIR / ".env")
+
+# ---------------------------------------------------------------- tienda activa
+TIENDA = os.getenv("TIENDA", "eternaprimavera")
+TIENDA_DIR = BASE_DIR / "tiendas" / TIENDA
+if not (TIENDA_DIR / "tienda.toml").exists():
+    raise SystemExit(f"No existe tiendas/{TIENDA}/tienda.toml (revisa la variable TIENDA)")
+_cargar_env(TIENDA_DIR / ".env")
+T = tomllib.loads((TIENDA_DIR / "tienda.toml").read_text(encoding="utf-8"))
+
+_marca = T.get("marca", {})
+_contacto = T.get("contacto", {})
+_mod = T.get("modulos", {})
+_ent = T.get("entrega", {})
+
+NOMBRE = _marca.get("nombre", TIENDA)
+ESLOGAN = _marca.get("eslogan", "")
+DESCRIPCION = _marca.get("descripcion", ESLOGAN)
+COLOR_TEMA = _marca.get("color_tema", "#000000")
+SKU_PREFIJO = _marca.get("sku_prefijo", "P")
+
+WHATSAPP = os.getenv("WHATSAPP", _contacto.get("whatsapp", ""))
+TELEFONO = _contacto.get("telefono", "")
+FACEBOOK = _contacto.get("facebook", "")
+INSTAGRAM = _contacto.get("instagram", "")
+ACTUALIZACION_LEGAL = _contacto.get("actualizacion_legal", "")
+
+# Módulos: qué funciones usa esta tienda
+MODO = _mod.get("modo", "inventario")          # inventario (piezas contadas) | bajo_pedido (se hace al pedir)
+BAJO_PEDIDO = MODO == "bajo_pedido"
+FECHA_ENTREGA = bool(_mod.get("fecha_entrega", False))
+LOGIN_OBLIGATORIO = bool(_mod.get("login_obligatorio", True))
+USA_CONDICION = bool(_mod.get("condicion", False))   # nuevo / seminuevo
+USA_TALLA = bool(_mod.get("talla", False))
+USA_MARCA = bool(_mod.get("marca", False))
+USA_COSTO = bool(_mod.get("costo", True))           # costo privado y finanzas de inventario
+MERCADOPAGO = bool(_mod.get("mercadopago", False))
+USA_CONSIGNA = bool(_mod.get("consigna", False))       # piezas a consignación con vendedor
+
+# Entregas
+ENTREGA_CIUDAD = _ent.get("ciudad", "")
+ENTREGA_COSTO = int(_ent.get("costo", 0))                 # 0 = se confirma por WhatsApp
+ENTREGA_GRATIS_DESDE = int(_ent.get("gratis_desde", 0))   # 0 = sin promoción
+ANTICIPACION_DIAS = int(_ent.get("anticipacion_dias", 0))
+CUPO_POR_DIA = int(_ent.get("cupo_por_dia", 0))           # piezas por día; 0 = sin límite
+MINUTOS_PARA_PAGAR = int(_ent.get("minutos_para_pagar", 30))
+ZONA_HORARIA = _ent.get("zona_horaria", "America/Mexico_City")
+
+CATEGORIAS = [(c["clave"], c["nombre"]) for c in T.get("categorias", [])] or [("otros", "Otros")]
+CATEGORIA_NOMBRE = dict(CATEGORIAS)
+# Categorías solo para adultos: no salen en portada, búsqueda ni relacionados, y piden confirmar la edad
+CATEGORIAS_ADULTOS = {c["clave"] for c in T.get("categorias", []) if c.get("adultos")}
+SUBCATEGORIAS = {c["clave"]: [tuple(s) for s in c.get("sub", [])] for c in T.get("categorias", []) if c.get("sub")}
+CATEGORIAS_ANTERIORES: dict[str, str] = {}
+CONDICIONES = [("nuevo", "Nuevo"), ("usado", "Usado")]
+ORIGENES = [("propio", "Propio"), ("consigna", "Consignación")]
+BANNERS = T.get("banners", [])
+PREGUNTAS = T.get("preguntas", [])
+
+# ---------------------------------------------------------------- datos y secretos
+DATOS_DIR = Path(os.getenv("DATOS_DIR", BASE_DIR / "datos" / TIENDA))
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATOS_DIR / 'tienda.db'}")
+MEDIA_DIR = Path(os.getenv("MEDIA_DIR", DATOS_DIR / "media"))
+SECRET_KEY = os.getenv("SECRET_KEY", "cambia-esto-en-produccion")
+# Correos que nacen administradores al registrarse (separados por coma). Vacío = el primero que se registre.
+ADMINS = os.getenv("ADMINS", "")
+DEMO = os.getenv("DEMO", "") == "1"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+IA_MODELO = os.getenv("IA_MODELO", "gpt-4o")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")  # Bearer para el bot de WhatsApp
+
+# Mercado Pago (Checkout Pro)
+MP_ACCESS_TOKEN = os.getenv("MP_ACCESS_TOKEN", "")
+MP_WEBHOOK_SECRET = os.getenv("MP_WEBHOOK_SECRET", "")
+SITE_URL = os.getenv("SITE_URL", "http://localhost:8030").rstrip("/")
+PAGO_EN_LINEA = MERCADOPAGO and bool(MP_ACCESS_TOKEN)
+
+DATOS_DIR.mkdir(parents=True, exist_ok=True)

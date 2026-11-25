@@ -1,0 +1,26 @@
+{% macro tarjeta(p, sello='') %}
+<a class="card" href="/producto/{{ p.slug }}">
+  <span class="card-img">
+    {% if p.foto %}<img src="{{ p.foto }}" alt="{{ p.nombre }}" loading="lazy" width="400" height="500">{% else %}<img src="/static/img/conejo-300.webp" class="sin-foto" alt="">{% endif %}
+    {% if sello == 'corona' %}<i class="sello sello-corona" title="Destacado"><svg viewBox="0 0 24 18"><path d="M2 16h20M3 13 1 4l6 4 5-7 5 7 6-4-2 9z" fill="none" stroke="#000" stroke-width="1.8" stroke-linejoin="round"/></svg></i>
+    {% elif sello == 'desc' and p.descuento_pct %}<i class="sello sello-etq">{{ p.descuento_pct }}%</i>
+    {% endif %}
+    {% if p.apartado %}<i class="sello-apartado">APARTADO</i>{% endif %}
+    {% if sello != 'desc' %}<i class="sello-cond {{ p.condicion }}">{{ 'Nuevo' if p.condicion == 'nuevo' else 'Seminuevo' }}</i>{% endif %}
+  </span>
+  {% if p.precio_antes and p.precio_antes > p.precio %}<s class="card-antes">{{ p.precio_antes|pesos }}</s>{% endif %}
+  <span class="card-precio">{{ p.precio|pesos }}</span>
+  <span class="card-nombre">{{ p.nombre }}</span>
+  {% if p.talla %}<span class="card-talla">Talla {{ p.talla }}</span>{% endif %}
+  {% if p.disponibles > 1 %}<span class="card-talla">{{ p.disponibles }} disponibles</span>{% endif %}
+</a>
+{% endmacro %}
+
+{% macro fila(titulo, productos, sello='', liga='') %}
+{% if productos %}
+<section class="fila">
+  <h2 class="fila-t"><span>{{ titulo }}</span>{% if liga %}<a href="{{ liga }}">Ver todo</a>{% endif %}</h2>
+  <div class="grid6">{% for p in productos %}{{ tarjeta(p, sello) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endmacro %}

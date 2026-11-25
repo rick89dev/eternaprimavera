@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_tarjeta.html" import tarjeta %}
+{% block contenido %}
+<section class="ep-hero">
+  <div class="ep-hero-txt">
+    <h1>Gelatinas que <span>se roban la fiesta</span></h1>
+    <p>{{ cfg.ESLOGAN }} en {{ cfg.ENTREGA_CIUDAD }}. Hechas a pedido, con el diseño que tú elijas.</p>
+    <ol class="ep-pasos">
+      <li><b>1</b> Elige tu diseño</li>
+      <li><b>2</b> Escoge la fecha</li>
+      <li><b>3</b> Paga y queda apartado</li>
+    </ol>
+    <a href="#catalogo" class="ep-btn">Ver diseños</a>
+  </div>
+  {% if hero %}
+  <div class="ep-hero-fotos">
+    {% for p in hero[:3] %}<a href="/producto/{{ p.slug }}" class="f{{ loop.index }}"><img src="{{ p.foto }}" alt="{{ p.nombre }}"></a>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% if not hay_productos %}
+<section class="ep-vacio"><p>Aún no hay diseños en el catálogo.</p>{% if usuario and usuario.es_admin %}<a class="ep-btn" href="/admin/nuevo">Agregar el primero</a>{% endif %}</section>
+{% else %}
+<div id="catalogo"></div>
+{% for clave, nombre in menu %}
+{% set ps = todos|selectattr('categoria', 'equalto', clave)|list %}
+{% if ps %}
+<section class="ep-sec" id="cat-{{ clave }}">
+  <h2>{{ nombre }} <a href="/categoria/{{ clave }}">Ver todo ›</a></h2>
+  <div class="ep-grid">{% for p in ps[:8] %}{{ tarjeta(p) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}

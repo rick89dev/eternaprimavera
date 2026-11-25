@@ -1,0 +1,342 @@
+[
+ {
+  "nombre": "Rosca rosa clásica",
+  "categoria": "clasicas",
+  "precio": 300,
+  "resumen": "Rosca de leche sabor fresa con acabado brillante. Sencilla y elegante.",
+  "descripcion": "Una rosca de gelatina de leche sabor fresa, suave y cremosa, con ese acabado brillante que la hace lucir en cualquier mesa. Es la opción ideal cuando buscas algo clásico que le guste a todos: niños, adultos y abuelos. Se puede preparar en otros colores y sabores para combinar con tu fiesta.",
+  "detalles": "Sabor: Fresa con leche (otros sabores a pedido)\nPresentación: Rosca en base de plástico",
+  "fotos": [
+   "08.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Rosca de mango",
+  "categoria": "clasicas",
+  "precio": 300,
+  "resumen": "Gelatina de mango translúcida con centro cremoso.",
+  "descripcion": "Por fuera, una capa de gelatina de mango brillante y translúcida; por dentro, un centro cremoso de leche que sorprende al partirla. Tiene un sabor fresco y frutal que funciona muy bien en reuniones de día y en temporada de calor.",
+  "detalles": "Sabor: Mango con centro de leche\nPresentación: Rosca en base de plástico",
+  "fotos": [
+   "22.jpg",
+   "23.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Espiral de cajeta y chocolate",
+  "categoria": "clasicas",
+  "precio": 300,
+  "resumen": "Espiral de capas de cajeta y chocolate con toque de frutos rojos.",
+  "descripcion": "Hecha en molde de espiral, combina capas de cajeta y chocolate con un toque de frutos rojos en la base. Es una gelatina de sabor intenso y presentación elegante, perfecta para quien prefiere lo dulce y cremoso sobre lo frutal.",
+  "detalles": "Sabor: Cajeta, chocolate y frutos rojos\nPresentación: Espiral en base de plástico",
+  "fotos": [
+   "05.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Rosca de menta con mosaico",
+  "categoria": "clasicas",
+  "precio": 300,
+  "resumen": "Rosca cremosa de menta con mosaico de colores escondido.",
+  "descripcion": "Por fuera parece una rosca cremosa de menta, pero al cortarla aparece un mosaico de colores escondido en el interior. Es la gelatina sorpresa que siempre saca comentarios en la mesa.",
+  "detalles": "Sabor: Menta con mosaico de colores\nPresentación: Rosca en base de plástico",
+  "fotos": [
+   "26.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Espiral de chocolate de cumpleaños",
+  "categoria": "clasicas",
+  "precio": 300,
+  "resumen": "Espiral de chocolate con placa de felicitación y mini gelatinas.",
+  "descripcion": "Espiral de chocolate y vainilla con una placa de felicitación personalizada con el nombre del festejado, rodeada de mini gelatinas de chocolate con cereza. Una opción completa para pastel de cumpleaños.",
+  "detalles": "Sabor: Chocolate y vainilla\nPresentación: Espiral con placa personalizada y mini gelatinas",
+  "fotos": [
+   "15.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Espiral de fresa",
+  "categoria": "frutales",
+  "precio": 300,
+  "resumen": "Espiral de fresa en dos tonos coronada con fresas naturales.",
+  "descripcion": "Espiral de gelatina de fresa en dos tonos, de rosa a rojo, coronada con fresas naturales acomodadas en forma de flor. Fresca, colorida y con fruta de verdad.",
+  "detalles": "Sabor: Fresa con fruta natural\nPresentación: Espiral en base de plástico",
+  "fotos": [
+   "10.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Espiral de durazno",
+  "categoria": "frutales",
+  "precio": 300,
+  "resumen": "Espiral de durazno y leche con flor de durazno en almíbar.",
+  "descripcion": "Espiral de gelatina de durazno y leche decorada con una flor hecha de durazno en almíbar. Tiene un sabor suave y dulce, y una presentación muy delicada.",
+  "detalles": "Sabor: Durazno con leche\nPresentación: Espiral en base de plástico",
+  "fotos": [
+   "11.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Corona de frutas",
+  "categoria": "frutales",
+  "precio": 300,
+  "resumen": "Base de leche cubierta con una corona de frutas naturales.",
+  "descripcion": "Gelatina de leche cubierta con una corona de fruta natural en gelatina cristalina: fresa, mango, durazno y uva. Es colorida, fresca y una de las más vistosas del catálogo.",
+  "detalles": "Sabor: Leche con fresa, mango, durazno y uva\nPresentación: Rosca en base de plástico",
+  "fotos": [
+   "28.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Girasol con nuez",
+  "categoria": "frutales",
+  "precio": 300,
+  "resumen": "Girasol de pétalos de durazno con centro de nuez.",
+  "descripcion": "Una flor de girasol hecha con pétalos de durazno sobre fondo de limón y un centro de nuez. Combina lo frutal con lo crujiente y se ve espectacular en una mesa.",
+  "detalles": "Sabor: Limón, durazno y nuez\nPresentación: Rosca en base de plástico",
+  "fotos": [
+   "24.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Girasol artístico",
+  "categoria": "frutales",
+  "precio": 300,
+  "resumen": "Girasol inyectado a mano con centro de chocolate.",
+  "descripcion": "Gelatina artística: el girasol se dibuja dentro de la gelatina inyectando color pétalo por pétalo, con un centro de chocolate. Cada pieza es única.",
+  "detalles": "Sabor: Base de leche con centro de chocolate\nPresentación: Redonda en base de plástico",
+  "fotos": [
+   "30.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Mosaico de colores",
+  "categoria": "mosaico",
+  "precio": 300,
+  "resumen": "Domo de cubitos de colores en base de leche.",
+  "descripcion": "El clásico mosaico: cubitos de gelatina de colores unidos con gelatina de leche, en forma de domo. Es la favorita de los niños y nunca falla en una fiesta.",
+  "detalles": "Sabor: Leche con cubos de sabores variados\nPresentación: Domo en base de plástico",
+  "fotos": [
+   "00.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Mosaico con patitos",
+  "categoria": "mosaico",
+  "precio": 300,
+  "resumen": "Mosaico pastel decorado con patitos de gelatina.",
+  "descripcion": "Mosaico en tonos pastel decorado con patitos de gelatina en 3D. Ideal para baby shower, bautizo o primer cumpleaños. Los colores se pueden ajustar a tu fiesta.",
+  "detalles": "Sabor: Leche con cubos de sabores variados\nPresentación: Redonda en base de plástico",
+  "fotos": [
+   "12.jpg",
+   "06.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Catarina",
+  "categoria": "infantiles",
+  "precio": 300,
+  "resumen": "Espiral roja con lunares, topper de personaje y mini catarinas.",
+  "descripcion": "Espiral roja con lunares negros y topper del personaje, acompañada de mini catarinas individuales. Al partirla se ve el centro blanco de leche. Ideal para fiestas temáticas infantiles.",
+  "detalles": "Sabor: Fresa con centro de leche\nPresentación: Espiral con topper; mini catarinas opcionales",
+  "fotos": [
+   "13.jpg",
+   "02.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Unicornio",
+  "categoria": "infantiles",
+  "precio": 300,
+  "resumen": "Rosca de arcoíris con cara de unicornio y flores de gelatina.",
+  "descripcion": "Rosca con capas de arcoíris, cara de unicornio dibujada, cuerno, orejas y flores de gelatina alrededor. Una de las más pedidas para fiestas de niñas.",
+  "detalles": "Sabor: Leche con capas de colores\nPresentación: Rosca con topper de unicornio",
+  "fotos": [
+   "16.jpg",
+   "14.jpg"
+  ],
+  "destacado": true
+ },
+ {
+  "nombre": "Princesa vestido rosa",
+  "categoria": "infantiles",
+  "precio": 300,
+  "resumen": "Gelatina en forma de vestido con detalles dorados.",
+  "descripcion": "Gelatina en forma de vestido de princesa en color rosa con detalles dorados y topper del personaje. Se puede hacer en el color del vestido que prefieras.",
+  "detalles": "Sabor: Fresa con leche\nPresentación: Vestido con topper",
+  "fotos": [
+   "27.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Bloques de construcción",
+  "categoria": "infantiles",
+  "precio": 300,
+  "resumen": "Bloques de gelatina de colores con el nombre del festejado.",
+  "descripcion": "Bloques de construcción hechos de gelatina de colores, con el nombre del festejado. Formato rectangular, perfecto para fiestas de bloques y construcción.",
+  "detalles": "Sabor: Sabores variados\nPresentación: Rectangular con nombre",
+  "fotos": [
+   "04.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Cocodrilos y patito",
+  "categoria": "infantiles",
+  "precio": 300,
+  "resumen": "Figuras de gelatina en 3D: cocodrilos y patito.",
+  "descripcion": "Figuras de gelatina en 3D: cocodrilos, patito y elote. Divertidas para fiestas temáticas de animales o de la granja.",
+  "detalles": "Sabor: Sabores variados\nPresentación: Figuras sobre charola",
+  "fotos": [
+   "07.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Gelatina con foto rectangular",
+  "categoria": "foto",
+  "precio": 300,
+  "resumen": "Tu foto impresa en papel comestible sobre gelatina de leche.",
+  "descripcion": "Mándanos tu foto favorita y la imprimimos en papel comestible sobre gelatina de leche. Ideal para cumpleaños, aniversarios, graduaciones o recuerdos especiales. Formato rectangular.",
+  "detalles": "Sabor: Leche (otros sabores a pedido)\nPresentación: Rectangular con foto comestible",
+  "fotos": [
+   "25.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Gelatina con foto redonda",
+  "categoria": "foto",
+  "precio": 300,
+  "resumen": "Foto personalizada en papel comestible, presentación redonda.",
+  "descripcion": "La misma idea de la foto comestible, en presentación redonda con domo protector. Envíanos la imagen por WhatsApp al hacer tu pedido.",
+  "detalles": "Sabor: Leche (otros sabores a pedido)\nPresentación: Redonda con domo",
+  "fotos": [
+   "19.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Videojuego",
+  "categoria": "foto",
+  "precio": 300,
+  "resumen": "Imagen de su videojuego favorito impresa sobre gelatina.",
+  "descripcion": "Imprimimos la imagen del videojuego favorito del festejado sobre la gelatina. Dinos el personaje o mándanos la imagen que quieras.",
+  "detalles": "Sabor: Leche (otros sabores a pedido)\nPresentación: Rectangular con imagen comestible",
+  "fotos": [
+   "20.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Anime",
+  "categoria": "foto",
+  "precio": 300,
+  "resumen": "Imagen de su anime favorito con mini gelatinas temáticas.",
+  "descripcion": "Imagen impresa de su anime favorito sobre gelatina, acompañada de mini gelatinas temáticas. Pensada para fiestas de adolescentes y fans.",
+  "detalles": "Sabor: Leche con mini gelatinas de sabores\nPresentación: Rectangular con mini gelatinas",
+  "fotos": [
+   "31.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Mini catarinas",
+  "categoria": "individuales",
+  "precio": 300,
+  "resumen": "Gelatinas individuales en domo rojo con lunares.",
+  "descripcion": "Gelatinas individuales en forma de domo rojo con lunares y centro de leche. Perfectas para mesa de dulces o como recuerdo de la fiesta.",
+  "detalles": "Sabor: Fresa con centro de leche\nPresentación: Individual en capacillo",
+  "fotos": [
+   "01.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Mini unicornios",
+  "categoria": "individuales",
+  "precio": 300,
+  "resumen": "Gelatinas individuales de arcoíris con cara de unicornio.",
+  "descripcion": "Gelatinas individuales con capas de arcoíris, cara de unicornio y topper. Combinan con la rosca de unicornio para una mesa temática completa.",
+  "detalles": "Sabor: Leche con capas de colores\nPresentación: Individual con topper",
+  "fotos": [
+   "17.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Mini princesas",
+  "categoria": "individuales",
+  "precio": 300,
+  "resumen": "Gelatinas individuales con topper de princesa.",
+  "descripcion": "Gelatinas individuales color amarillo con topper de princesa, presentadas en charola. Ideales para mesa de dulces.",
+  "detalles": "Sabor: Mango o piña\nPresentación: Individual con topper",
+  "fotos": [
+   "21.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Halloween individuales",
+  "categoria": "temporada",
+  "precio": 300,
+  "resumen": "Calabazas, monstruos y brujitas de gelatina.",
+  "descripcion": "Gelatinas individuales de temporada: calabazas, monstruos y brujitas. Ideales para fiestas de octubre, escuelas y oficinas.",
+  "detalles": "Sabor: Naranja, limón y uva\nPresentación: Individuales surtidas",
+  "fotos": [
+   "18.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Gelatina picante",
+  "categoria": "despedidas",
+  "precio": 300,
+  "resumen": "Diseño atrevido para despedidas de soltera o soltero.",
+  "descripcion": "Diseño atrevido para despedidas de soltera o soltero, sobre cama de fruta picada. Se puede personalizar el tono y los detalles. Solo para eventos de adultos.",
+  "detalles": "Sabor: Leche con fruta picada\nPresentación: Redonda en base de plástico",
+  "fotos": [
+   "29.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Number cake",
+  "categoria": "otros",
+  "precio": 300,
+  "resumen": "Pastel en forma de número con crema, fresas y flores.",
+  "descripcion": "Pastel en forma de número o letra, con capas de galleta y crema, decorado con fresas, macarons y flores naturales. Ideal para aniversarios y cumpleaños.",
+  "detalles": "Sabor: Galleta con crema\nPresentación: Número o letra sobre base",
+  "fotos": [
+   "03.jpg"
+  ],
+  "destacado": false
+ },
+ {
+  "nombre": "Mousse de fresa con chocolate",
+  "categoria": "otros",
+  "precio": 300,
+  "resumen": "Mousse de fresa con chorreado de chocolate y fresas cubiertas.",
+  "descripcion": "Mousse de fresa suave y aireado, con chorreado de chocolate y fresas cubiertas de chocolate encima. Un postre diferente para quien busca algo más tipo pastel.",
+  "detalles": "Sabor: Fresa y chocolate\nPresentación: Redondo en base de plástico",
+  "fotos": [
+   "09.jpg"
+  ],
+  "destacado": false
+ }
+]

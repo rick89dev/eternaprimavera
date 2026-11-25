@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Pedido {{ p.folio }} · {{ cfg.NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="cuenta">
+  {% if nuevo %}
+  {% if p.pagado %}
+  <div class="pedido-ok">
+    <h1>🎉 ¡Pedido pagado y apartado! <small>{{ p.folio }}</small></h1>
+    <p>Recibimos tu pago{% if p.fecha_entrega %} y tu fecha quedó apartada{% endif %}. Te escribiremos por WhatsApp para confirmar los detalles. Si quieres adelantarte, mándanos tu pedido:</p>
+    <a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
+  </div>
+  {% elif p.estado == 'cancelado' %}
+  <div class="pedido-ok pedido-mal">
+    <h1>Este pedido se canceló <small>{{ p.folio }}</small></h1>
+    <p>{% if p.pago_estado == 'vencido' %}No se completó el pago a tiempo y la fecha se liberó.{% else %}Si crees que es un error, escríbenos.{% endif %} Puedes hacer un pedido nuevo desde el catálogo.</p>
+    <a href="/" class="btn-negro">VOLVER AL CATÁLOGO</a>
+  </div>
+  {% elif p.pago_estado in ('pendiente', 'rechazado') and cfg.PAGO_EN_LINEA %}
+  <div class="pedido-ok pedido-espera">
+    {% if estado_mp in ('rejected', 'null', 'failure') or p.pago_estado == 'rechazado' %}
+    <h1>El pago no se completó <small>{{ p.folio }}</small></h1>
+    <p>No se hizo ningún cargo. Tu pedido sigue apartado{% if p.expira_en %} hasta las {{ p.expira_en.strftime('%H:%M') }}{% endif %}; puedes intentarlo otra vez.</p>
+    {% else %}
+    <h1>Estamos confirmando tu pago <small>{{ p.folio }}</small></h1>
+    <p>En cuanto Mercado Pago nos confirme, tu pedido queda apartado. Si aún no pagas, hazlo antes de las {{ p.expira_en.strftime('%H:%M') if p.expira_en else '' }}.</p>
+    {% endif %}
+    <form method="post" action="/pedido/{{ p.token }}/pagar"><button class="btn-mp">PAGAR CON MERCADO PAGO</button></form>
+    <p><a class="subraya" href="/pedido/{{ p.token }}">Actualizar</a></p>
+  </div>
+  {% else %}
+  <div class="pedido-ok">
+    <h1>¡Pedido recibido! <small>{{ p.folio }}</small></h1>
+    <p>Apartamos tu pedido. Para confirmarlo y acordar la entrega y el pago, mándanos tu pedido por WhatsApp:</p>
+    <a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
+  </div>
+  {% endif %}
+  <p class="pedido-enlace"><small>Guarda este enlace para consultar tu pedido: <a class="subraya" href="/pedido/{{ p.token }}">{{ cfg.SITE_URL }}/pedido/{{ p.token[:6] }}…</a></small></p>
+  {% else %}
+  <div class="migas"><a href="/cuenta">Mi cuenta</a> › Pedido {{ p.folio }}</div>
+  <h1>Pedido {{ p.folio }} <span class="estado {{ p.estado }}">{{ p.estado_nombre }}</span> {% if p.pagado %}<span class="estado pagado">Pagado</span>{% endif %}</h1>
+  {% endif %}
+  <div class="pedido-in">
+    <ul class="carrito-lista">
+      {% for i in p.items %}
+      <li><img src="{{ i.foto }}" alt=""><div><b>{{ i.nombre }}</b><small>{{ i.sku }}{% if i.talla %} · Talla {{ i.talla }}{% endif %}</small></div><b>{% if i.cantidad > 1 %}<small>{{ i.cantidad }} × {{ i.precio|pesos }}</small><br>{% endif %}{{ i.total|pesos }}</b></li>
+      {% endfor %}
+    </ul>
+    <aside class="resumen">
+      <h2>Resumen</h2>
+      <p><span>Subtotal</span><b>{{ p.subtotal|pesos }}</b></p>
+      <p><span>Entrega</span><b>{% if p.envio %}{{ p.envio|pesos }}{% elif cfg.ENTREGA_COSTO %}Gratis{% else %}Por acordar{% endif %}</b></p>
+      <p class="total"><span>Total</span><b>{{ p.total|pesos }}</b></p>
+      <h3>Entrega</h3>
+      {% if p.fecha_entrega %}<p class="pedido-fecha">📅 <b>{{ p.fecha_entrega|fecha_larga }}</b></p>{% endif %}
+      <small>{{ p.nombre }} · {{ p.telefono }}<br>{{ p.municipio }}{% if p.direccion %} · punto preferido: {{ p.direccion }}{% endif %}<br>El lugar y la hora se acuerdan por WhatsApp.</small>
+      {% if not nuevo %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa ancho">ESCRIBIR POR WHATSAPP</a>{% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

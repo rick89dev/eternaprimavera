@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Aviso de privacidad · {{ cfg.NOMBRE }}{% endblock %}
+{% block contenido %}
+<section class="ep-sec ep-texto">
+  <h1>Aviso de privacidad</h1>
+  <p><small>Última actualización: {{ cfg.ACTUALIZACION_LEGAL }}</small></p>
+  <p><b>{{ cfg.NOMBRE }}</b> es responsable del tratamiento de tus datos personales conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+  <h2>Datos que recabamos</h2>
+  <p>Nombre, número de WhatsApp, fecha de entrega, notas de tu pedido y, si creas una cuenta, tu correo electrónico. Los datos de pago los recibe directamente Mercado Pago; nosotros no los vemos ni los guardamos.</p>
+  <h2>Para qué los usamos</h2>
+  <p>Para preparar y entregar tu pedido, confirmar detalles contigo por WhatsApp y llevar el registro de tus compras. No los vendemos ni los compartimos con terceros, salvo lo necesario para procesar el pago.</p>
+  <h2>Tus derechos</h2>
+  <p>Puedes pedir acceso, corrección o eliminación de tus datos escribiéndonos{% if cfg.WHATSAPP %} por <a class="subraya" href="https://wa.me/{{ cfg.WHATSAPP }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_tarjeta.html" import tarjeta %}
+{% block titulo %}{{ p.nombre }} · {{ cfg.NOMBRE }}{% endblock %}
+{% block meta %}{{ p.resumen or p.descripcion[:150] }}{% endblock %}
+{% block og_titulo %}{{ p.nombre }} · {{ p.precio|pesos }} · {{ cfg.NOMBRE }}{% endblock %}
+{% block og_imagen_meta %}{% if p.foto %}<meta property="og:image" content="{{ request.base_url }}{{ p.foto[1:] }}">{% endif %}{% endblock %}
+{% block contenido %}
+<section class="ep-sec">
+  <div class="ep-migas"><a href="/" class="ep-volver">← Catálogo</a> <a href="/categoria/{{ p.categoria }}">{{ p.categoria_nombre }}</a> › <b>{{ p.nombre }}</b></div>
+  <div class="ep-pdp">
+    <div class="galeria ep-galeria" id="galeria">
+      <div class="galeria-principal">
+        {% for f in p.fotos %}<img src="{{ f.url }}" alt="{{ p.nombre }}" data-i="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>{% endfor %}
+        {% if p.fotos|length > 1 %}<button class="gal-flecha izq" aria-label="Anterior">‹</button><button class="gal-flecha der" aria-label="Siguiente">›</button>{% endif %}
+      </div>
+      {% if p.fotos|length > 1 %}
+      <div class="miniaturas">{% for f in p.fotos %}<button data-i="{{ loop.index0 }}" class="{{ 'on' if loop.first }}" aria-label="Foto {{ loop.index }}"><img src="{{ f.url }}" alt=""></button>{% endfor %}</div>
+      {% endif %}
+    </div>
+
+    <div class="ep-compra">
+      <div class="ep-cat">{{ p.categoria_nombre }}</div>
+      <h1>{{ p.nombre }}</h1>
+      {% if p.resumen %}<p class="ep-resumen">{{ p.resumen }}</p>{% endif %}
+      <div class="ep-unit">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <small>MXN por gelatina</small></div>
+
+      <div class="ep-cotizador">
+        <h3>Cotizador</h3>
+        <label for="cantidad">¿Cuántas gelatinas quieres?</label>
+        <div class="ep-qty">
+          <button type="button" id="qMenos" aria-label="Menos">−</button>
+          <input type="number" id="cantidad" min="1" max="{{ [p.disponibles, 200]|min }}" value="1" inputmode="numeric">
+          <button type="button" id="qMas" aria-label="Más">+</button>
+        </div>
+        <div class="ep-total"><span id="qTxt">1 gelatina × {{ p.precio|pesos }}</span><b id="qTotal">{{ p.precio|pesos }} MXN</b></div>
+        <button class="ep-btn ancho" id="comprar">Apartar mi fecha</button>
+        <button class="ep-btn-borde ancho" id="agregar" data-max="{{ [p.disponibles, 200]|min }}"
+          data-id="{{ p.id }}" data-sku="{{ p.sku }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio }}"
+          data-foto="{{ p.foto or '' }}" data-slug="{{ p.slug }}" data-talla="">Agregar al carrito</button>
+        <p class="ep-nota">📅 Eliges la fecha de entrega en el siguiente paso{% if cfg.ANTICIPACION_DIAS %} (mínimo {{ cfg.ANTICIPACION_DIAS }} días){% endif %}.{% if cfg.PAGO_EN_LINEA %}<br>🔒 Pago seguro con Mercado Pago.{% endif %}</p>
+      </div>
+      {% if cfg.WHATSAPP %}
+      <a class="ep-preguntar" target="_blank" rel="noopener" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', quiero preguntar por ' ~ p.nombre ~ ' (' ~ p.sku ~ ')') }}">💬 Preguntar por WhatsApp</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="ep-largo">
+    <div>
+      <h2>Descripción</h2>
+      {% for parrafo in (p.descripcion or '').split('\n') if parrafo.strip() %}<p>{{ parrafo }}</p>{% else %}<p>{{ p.resumen }}</p>{% endfor %}
+    </div>
+    <div>
+      <h2>Detalles</h2>
+      <ul class="ep-specs">
+        {% for k, v in p.detalles_lista %}<li><b>{{ k }}</b><span>{{ v }}</span></li>{% endfor %}
+        <li><b>Precio</b><span>{{ p.precio|pesos }} MXN por gelatina</span></li>
+        {% if cfg.ANTICIPACION_DIAS %}<li><b>Anticipación</b><span>Mínimo {{ cfg.ANTICIPACION_DIAS }} días</span></li>{% endif %}
+        <li><b>Personalización</b><span>Colores, nombre y detalles en las notas del pedido</span></li>
+        <li><b>Entrega</b><span>{{ cfg.ENTREGA_CIUDAD }}; acordamos lugar y hora por WhatsApp</span></li>
+        <li><b>Clave</b><span>{{ p.sku }}</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{% if relacionados %}
+<section class="ep-sec">
+  <h2>También te puede gustar</h2>
+  <div class="ep-grid">{% for r in relacionados[:4] %}{{ tarjeta(r) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const precio = {{ p.precio }}, max = {{ [p.disponibles, 200]|min }};
+  const q = document.getElementById("cantidad"), btn = document.getElementById("agregar");
+  const pesos = n => "$" + n.toLocaleString("es-MX");
+  const pinta = () => {
+    const n = Math.max(1, Math.min(max, parseInt(q.value) || 1)); q.value = n;
+    document.getElementById("qTxt").textContent = `${n} gelatina${n > 1 ? "s" : ""} × ${pesos(precio)}`;
+    document.getElementById("qTotal").textContent = pesos(n * precio) + " MXN";
+  };
+  document.getElementById("qMenos").onclick = () => { q.value = (+q.value || 1) - 1; pinta(); };
+  document.getElementById("qMas").onclick = () => { q.value = (+q.value || 0) + 1; pinta(); };
+  q.addEventListener("change", pinta);
+  // "Apartar mi fecha": agrega lo cotizado al carrito y va a elegir la fecha
+  document.getElementById("comprar").onclick = () => {
+    pinta();
+    let c = []; try { c = JSON.parse(localStorage.getItem("rb_carrito")) || []; } catch {}
+    const i = c.findIndex(x => x.id == btn.dataset.id), n = +q.value;
+    if (i >= 0) c[i].cantidad = n; else c.push({ ...btn.dataset, cantidad: n, max });
+    try { localStorage.setItem("rb_carrito", JSON.stringify(c)); } catch {}
+    location.href = "/carrito";
+  };
+  // el botón del motor deja la cantidad en 1 después de agregar: volvemos a pintar el total
+  btn.addEventListener("click", () => setTimeout(pinta, 0));
+})();
+</script>
+{% endblock %}

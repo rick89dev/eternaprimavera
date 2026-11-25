@@ -1,0 +1,84 @@
+# Eterna Primavera — gelatinas decoradas para fiestas (Cuernavaca)
+# Lo que cambia por tienda vive aquí. Los secretos (Mercado Pago, OpenAI, SECRET_KEY) van en .env.
+
+[marca]
+nombre = "Eterna Primavera"
+eslogan = "Gelatinas decoradas y artísticas para fiestas"
+descripcion = "Gelatinas decoradas y artísticas para cumpleaños, eventos y mesas de dulces en Cuernavaca y alrededores. Elige tu diseño, escoge la fecha y aparta tu pedido."
+color_tema = "#e2456b"
+sku_prefijo = "EP"
+
+[contacto]
+whatsapp = ""            # 52 + 10 dígitos, ej. 527771234567
+telefono = ""
+facebook = ""
+instagram = ""
+actualizacion_legal = "24 de noviembre de 2026"
+
+[modulos]
+modo = "bajo_pedido"     # inventario | bajo_pedido
+fecha_entrega = true     # el cliente elige la fecha
+login_obligatorio = false
+mercadopago = true       # se activa cuando hay MP_ACCESS_TOKEN en .env
+condicion = false        # nuevo / seminuevo
+talla = false
+marca = false
+costo = true
+consigna = false
+
+[entrega]
+ciudad = "Cuernavaca y alrededores"
+costo = 0                # 0 = se acuerda por WhatsApp
+anticipacion_dias = 3
+cupo_por_dia = 20        # gelatinas por día
+minutos_para_pagar = 30
+
+[[categorias]]
+clave = "clasicas"
+nombre = "Clásicas"
+[[categorias]]
+clave = "frutales"
+nombre = "Frutales y flores"
+[[categorias]]
+clave = "mosaico"
+nombre = "Mosaico"
+[[categorias]]
+clave = "infantiles"
+nombre = "Infantiles y personajes"
+[[categorias]]
+clave = "foto"
+nombre = "Con foto impresa"
+[[categorias]]
+clave = "individuales"
+nombre = "Individuales y mesa de dulces"
+[[categorias]]
+clave = "temporada"
+nombre = "Temporada"
+[[categorias]]
+clave = "despedidas"
+nombre = "Despedidas +18"
+adultos = true           # oculta de la portada y pide confirmar mayoría de edad
+[[categorias]]
+clave = "otros"
+nombre = "Otros postres"
+
+[[preguntas]]
+id = "pedidos"
+pregunta = "¿Con cuánta anticipación tengo que pedir?"
+respuesta = "Con al menos 3 días. Elige la fecha en el carrito: si un día ya está lleno, te avisamos para que escojas otro."
+[[preguntas]]
+id = "pagos"
+pregunta = "¿Cómo pago?"
+respuesta = "En línea con Mercado Pago (tarjeta de crédito, débito o saldo). Pagas en el sitio de Mercado Pago; nosotros nunca vemos tu tarjeta. Tu pedido y tu fecha quedan apartados al confirmarse el pago."
+[[preguntas]]
+id = "envios"
+pregunta = "¿Entregan a domicilio?"
+respuesta = "Entregamos en Cuernavaca y alrededores. El lugar y la hora los acordamos contigo por WhatsApp después de tu pedido."
+[[preguntas]]
+id = "personalizar"
+pregunta = "¿Puedo personalizar mi gelatina?"
+respuesta = "Sí: colores, nombre del festejado y detalles. Escríbelo en las notas del pedido y lo confirmamos por WhatsApp."
+[[preguntas]]
+id = "cambios"
+pregunta = "¿Puedo cambiar la fecha o cancelar?"
+respuesta = "Escríbenos por WhatsApp lo antes posible. Al ser un producto hecho a pedido, los cambios dependen de cuánto falte para la entrega."
