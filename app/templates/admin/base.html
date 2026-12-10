@@ -12,7 +12,7 @@
 <header class="ad-hd">
   <a href="/admin" class="ad-marca">{{ cfg.NOMBRE }}</a>
   <button class="ad-burger" aria-label="Menú" onclick="this.parentNode.classList.toggle('abierto')"><span></span><span></span><span></span></button>
-  <nav><a href="/admin">Resumen</a><a href="/admin/productos">Productos</a><a href="/admin/nuevo">+ Nuevo</a><a href="/admin/pedidos">Pedidos</a><a href="/admin/gastos">Gastos</a><a href="/admin/usuarios">Usuarios</a><a href="/" target="_blank">Ver tienda</a><a href="/cuenta/salir">Salir{% if usuario %} ({{ usuario.primer_nombre }}){% endif %}</a></nav>
+  <nav><a href="/admin">Resumen</a><a href="/admin/productos">Productos</a><a href="/admin/nuevo">+ Nuevo</a>{% if cfg.MARKETING %}<a href="/admin/marketing">Marketing</a>{% endif %}<a href="/admin/pedidos">Pedidos</a><a href="/admin/gastos">Gastos</a><a href="/admin/usuarios">Usuarios</a><a href="/" target="_blank">Ver tienda</a><a href="/cuenta/salir">Salir{% if usuario %} ({{ usuario.primer_nombre }}){% endif %}</a></nav>
 </header>
 <main class="ad-main">{% block contenido %}{% endblock %}</main>
 </body>

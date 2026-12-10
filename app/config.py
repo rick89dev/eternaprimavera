@@ -6,6 +6,7 @@ módulos encendidos), sus plantillas y su estilo. Se elige con la variable de en
 Los secretos (llaves, tokens) van en el .env de la tienda, nunca en el tienda.toml.
 """
 import os
+import time
 import tomllib
 from pathlib import Path
 
@@ -61,7 +62,8 @@ USA_TALLA = bool(_mod.get("talla", False))
 USA_MARCA = bool(_mod.get("marca", False))
 USA_COSTO = bool(_mod.get("costo", True))           # costo privado y finanzas de inventario
 MERCADOPAGO = bool(_mod.get("mercadopago", False))
-USA_CONSIGNA = bool(_mod.get("consigna", False))       # piezas a consignación con vendedor
+USA_CONSIGNA = bool(_mod.get("consigna", False))
+MARKETING = bool(_mod.get("marketing", False))         # Admin → Marketing (Facebook)       # piezas a consignación con vendedor
 
 # Entregas
 ENTREGA_CIUDAD = _ent.get("ciudad", "")
@@ -70,7 +72,11 @@ ENTREGA_GRATIS_DESDE = int(_ent.get("gratis_desde", 0))   # 0 = sin promoción
 ANTICIPACION_DIAS = int(_ent.get("anticipacion_dias", 0))
 CUPO_POR_DIA = int(_ent.get("cupo_por_dia", 0))           # piezas por día; 0 = sin límite
 MINUTOS_PARA_PAGAR = int(_ent.get("minutos_para_pagar", 30))
-ZONA_HORARIA = _ent.get("zona_horaria", "America/Mexico_City")
+ZONA_HORARIA = os.getenv("TZ_TIENDA", _ent.get("zona_horaria", "America/Mexico_City"))
+# Todas las horas de la tienda (pedidos, publicaciones programadas) son hora local aunque el
+# servidor esté en UTC. Sin esto "programar a las 8 pm" publicaba a las 2 pm.
+os.environ["TZ"] = ZONA_HORARIA
+time.tzset()
 
 CATEGORIAS = [(c["clave"], c["nombre"]) for c in T.get("categorias", [])] or [("otros", "Otros")]
 CATEGORIA_NOMBRE = dict(CATEGORIAS)
@@ -100,5 +106,13 @@ MP_ACCESS_TOKEN = os.getenv("MP_ACCESS_TOKEN", "")
 MP_WEBHOOK_SECRET = os.getenv("MP_WEBHOOK_SECRET", "")
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8030").rstrip("/")
 PAGO_EN_LINEA = MERCADOPAGO and bool(MP_ACCESS_TOKEN)
+
+# Marketing (Admin → Marketing): identidad y textos en tiendas/<clave>/marketing.toml
+_mk_archivo = TIENDA_DIR / "marketing.toml"
+MK = tomllib.loads(_mk_archivo.read_text(encoding="utf-8")) if _mk_archivo.exists() else {}
+FB_PAGE_ID = os.getenv("FB_PAGE_ID", "")
+FB_PAGE_TOKEN = os.getenv("FB_PAGE_TOKEN", "")
+FB_GRAPH = os.getenv("FB_GRAPH", "https://graph.facebook.com/v23.0")
+SITIO_URL = SITE_URL   # enlaces que salen en las publicaciones
 
 DATOS_DIR.mkdir(parents=True, exist_ok=True)

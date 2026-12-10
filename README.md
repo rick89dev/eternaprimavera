@@ -47,6 +47,14 @@ tiendas/eternaprimavera/
 Resumen y finanzas, productos (fotos, IA, descripción corta/larga, detalles), pedidos (fecha de entrega,
 pago en línea, estados), gastos y usuarios.
 
+## Marketing (`/admin/marketing`, módulo `marketing = true`)
+Publicaciones para la página de Facebook: campaña de arranque, publicaciones de productos con sus fotos
+reales, "parrilla" de varios días (un producto a las 2 pm y un tema libre de la IA a las 8 pm),
+calendario para arrastrar fechas y publicación programada. Nada se publica sin aprobación del admin.
+- Identidad (colores, fuentes, logo), reglas de la IA y campaña: `tiendas/<clave>/marketing.toml`.
+- Facebook: `FB_PAGE_ID` y `FB_PAGE_TOKEN` en el `.env`. La IA usa `OPENAI_API_KEY`.
+- Las categorías `adultos = true` nunca se ofrecen para Facebook.
+
 ## API para el bot de WhatsApp
 Con `BOT_TOKEN` en el `.env`: `Authorization: Bearer <token>`
 - `POST /api/productos` (multipart: nombre, categoria, precio, resumen, descripcion, detalles, costo, fotos[])

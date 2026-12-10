@@ -334,3 +334,73 @@ def _agregar_columnas_faltantes() -> None:
                 elif isinstance(default, (int, str)):
                     sql_default = f" DEFAULT {default!r}" if isinstance(default, str) else f" DEFAULT {default}"
                 con.execute(text(f'ALTER TABLE {tabla.name} ADD COLUMN {col.name} {tipo}{sql_default}'))
+
+
+ESTADOS_PUBLICACION = [("borrador", "Por aprobar"), ("programada", "Programadas"),
+                       ("publicada", "Publicadas"), ("descartada", "Descartadas")]
+
+
+class Publicacion(Base):
+    """Admin → Marketing: una publicación de Facebook. La IA o la campaña la dejan en borrador
+    y solo se publica cuando un admin la aprueba viendo la imagen final, el texto y los hashtags."""
+    __tablename__ = "publicaciones"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(20), default="producto")   # producto | campana
+    titulo: Mapped[str] = mapped_column(String(120), default="")        # solo para el admin
+    texto: Mapped[str] = mapped_column(Text, default="")
+    hashtags: Mapped[str] = mapped_column(String(400), default="")
+    imagen: Mapped[str] = mapped_column(String(160), default="")        # en MEDIA_DIR/marketing
+    # Para rehacer la imagen de una campaña sin volver a escribirla
+    encabezado: Mapped[str] = mapped_column(String(160), default="")
+    subtitulo: Mapped[str] = mapped_column(String(200), default="")
+    productos: Mapped[str] = mapped_column(String(200), default="")     # ids "3,8,12"
+    # Conceptos con escena de IA: lo necesario para recomponer la imagen sin pagar otra escena
+    destacado: Mapped[str] = mapped_column(String(160), default="")     # parte del encabezado en dorado
+    llamada: Mapped[str] = mapped_column(String(80), default="")        # etiqueta dorada del pie
+    texto_arriba: Mapped[bool] = mapped_column(Boolean, default=True)
+    escena: Mapped[str] = mapped_column(Text, default="")               # descripcion de la escena (para la IA)
+    escena_archivo: Mapped[str] = mapped_column(String(160), default="")  # escena sin texto, en marketing/
+    indicacion: Mapped[str] = mapped_column(Text, default="")           # ultima indicacion del admin a la IA
+    trabajando: Mapped[bool] = mapped_column(Boolean, default=False)    # la IA la esta rehaciendo
+    error_ia: Mapped[str] = mapped_column(String(300), default="")
+    estado: Mapped[str] = mapped_column(String(12), default="borrador", index=True)
+    orden: Mapped[int] = mapped_column(Integer, default=0)
+    # Fecha que propone el sistema (o que el admin arrastra en el calendario) mientras está por
+    # aprobar. Al aprobar con "Programar" se vuelve programada_para.
+    propuesta_para: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    programada_para: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    publicada_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    fb_post_id: Mapped[str] = mapped_column(String(80), default="")
+    error: Mapped[str] = mapped_column(String(400), default="")
+    aprobada_por: Mapped[str] = mapped_column(String(60), default="")
+    creado: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+    @property
+    def imagen_url(self) -> str:
+        return f"/media/marketing/{self.imagen}" if self.imagen else ""
+
+    @property
+    def ids_productos(self) -> list[int]:
+        return [int(x) for x in self.productos.split(",") if x.strip().isdigit()]
+
+    @property
+    def mensaje(self) -> str:
+        """Lo que se manda a Facebook: el texto y, al final, los hashtags. Los enlaces a la tienda van
+        siempre con https:// para que Facebook los haga clicables (sin el, a veces no lo hace)."""
+        import re
+        dominio = re.escape(config.SITIO_URL.split("://", 1)[-1].strip("/").removeprefix("www."))
+        texto = re.sub(rf"(?<![/\w.@])(?:www\.)?{dominio}(?=[/\s.,;:!?)]|$)", config.SITIO_URL.rstrip("/"),
+                       self.texto.strip())
+        return (texto + ("\n\n" + self.hashtags.strip() if self.hashtags.strip() else "")).strip()
+
+    @property
+    def fecha(self) -> datetime | None:
+        """La fecha que se ve en el calendario, según el estado."""
+        return {"borrador": self.propuesta_para, "programada": self.programada_para,
+                "publicada": self.publicada_en}.get(self.estado)
+
+    @property
+    def fb_url(self) -> str:
+        return f"https://www.facebook.com/{self.fb_post_id}" if self.fb_post_id else ""
+

@@ -25,6 +25,7 @@ talla = false
 marca = false
 costo = true
 consigna = false
+marketing = true         # Admin → Marketing (publicaciones de Facebook)
 
 [entrega]
 ciudad = "Cuernavaca y alrededores"

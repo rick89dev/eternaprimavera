@@ -1,0 +1,123 @@
+# Admin → Marketing de Eterna Primavera: identidad de las imágenes, reglas de la IA y campaña de arranque.
+# Los tokens de Facebook van en el .env (FB_PAGE_ID, FB_PAGE_TOKEN), nunca aquí.
+
+[marca]
+dominio = "eternaprimavera.mx"                  # lo que se lee en las imágenes
+hashtags = ["#EternaPrimavera", "#Cuernavaca"]  # siempre van
+hashtags_extra = "#Morelos"                     # se suman a la base en la campaña
+titulo_varios = "Lo nuevo en Eterna Primavera"
+precio_sufijo = "c/u"                            # "$300 c/u"; vacío = solo el precio
+
+[colores]                       # RGB en hex
+fondo = "#3A2A2A"               # fondo de tarjetas y franjas
+acento = "#F7A3B8"              # títulos y precios (rosa claro: se lee sobre el fondo oscuro)
+acento2 = "#F7C948"             # palabra destacada y etiqueta de la llamada
+texto = "#FFF6E5"
+apagado = "#C9B6AE"
+
+[fuentes]                       # archivos en tiendas/<clave>/fuentes (fuentes variables: peso por nombre)
+titulo = "Fraunces.ttf"
+titulo_peso = "Black"
+texto = "Nunito.ttf"
+texto_peso = "Bold"
+texto_peso_suave = "SemiBold"
+
+[imagenes]
+logo = "static/logo-marketing.png"   # logo claro para fondo oscuro (relativo a la carpeta de la tienda)
+
+[horario]
+hora_producto = 14      # 2 pm: una pieza del catálogo
+hora_tema = 20          # 8 pm: tema libre de la IA
+dias_parrilla = 3
+
+[ia]
+negocio = """Eterna Primavera es un negocio familiar de Cuernavaca, Morelos, de gelatinas decoradas y
+artísticas para fiestas, hechas bajo pedido (con al menos 3 días de anticipación): roscas, mosaicos,
+gelatinas con foto impresa, figuras infantiles, individuales para mesa de dulces y postres. También
+arma mesas de dulces y vende piñatas y artículos para fiestas. Entrega en Cuernavaca y alrededores;
+el lugar y la hora se acuerdan por WhatsApp. Los pedidos se hacen en https://eternaprimavera.mx."""
+publico = "mamás y papás de Cuernavaca que organizan cumpleaños, bautizos, baby showers y reuniones familiares"
+llamadas = ["eternaprimavera.mx"]
+estilo_escena = """Photorealistic lifestyle photograph, natural warm daylight, 35mm lens, shallow depth of field,
+bright and festive, a Mexican family party at home or in a garden in Cuernavaca with colorful decorations,
+balloons, papel picado or a candy table. Absolutely no text, letters, numbers, logos or brand names anywhere in
+the image. No recognizable faces. Leave calm empty space for a headline in the {zona}."""
+temas = """humor de la vida diaria organizando fiestas; ideas para decorar una fiesta infantil; consejo útil
+(cuánta gelatina pedir por invitado, cómo conservarla fría, cómo armar una mesa de dulces); temporada o fecha
+cercana a ese día (cumpleaños, Día del Niño, Navidad, fiestas patrias, graduaciones) sin inventar eventos de la
+tienda; orgullo local de Cuernavaca; detrás de cámaras de cómo se decora una gelatina."""
+
+# Campaña de arranque: (se carga desde Admin → Marketing). {sitio} = URL de la tienda.
+[[campana]]
+clave = "A1"
+titulo = "Arranque · Ya llegamos"
+encabezado = "¡Llegó Eterna Primavera!"
+subtitulo = "Gelatinas decoradas y todo para tu fiesta, aquí en Cuernavaca"
+texto = """¡Hola, Cuernavaca! 🌸
+
+Somos Eterna Primavera: gelatinas decoradas y artísticas para que tu fiesta se vea increíble. Roscas, mosaicos, figuras para los niños, gelatinas con foto y mesas de dulces.
+
+Todo hecho bajo pedido, con el diseño que tú elijas.
+
+Conoce los diseños: {sitio}"""
+hashtags = "#Gelatinas #Fiestas #MesaDeDulces"
+
+[[campana]]
+clave = "A2"
+titulo = "Arranque · Cómo pedir"
+encabezado = "Pedir es así de fácil"
+subtitulo = "Elige tu diseño · Escoge la fecha · Listo"
+texto = """Pedir tu gelatina es así de fácil:
+
+1. Entra a {sitio} y elige el diseño.
+2. Dinos cuántas quieres y para qué fecha (con al menos 3 días de anticipación).
+3. Te contactamos por WhatsApp para confirmar los detalles y la entrega.
+
+Así de sencillo."""
+hashtags = "#Gelatinas #FiestasInfantiles"
+
+[[campana]]
+clave = "A3"
+titulo = "Arranque · Personalizada"
+encabezado = "Hecha a la medida de tu fiesta"
+subtitulo = "Colores, nombre y detalles como tú los imaginas"
+texto = """¿La fiesta es de unicornios, de dinosaurios o de su videojuego favorito?
+
+Cada gelatina se hace a pedido: dinos los colores, el nombre del festejado y los detalles, y la preparamos para tu fecha.
+
+Mira los diseños y elige el tuyo: {sitio}"""
+hashtags = "#GelatinasDecoradas #CumpleañosInfantil"
+
+[[campana]]
+clave = "A4"
+titulo = "Arranque · Mesa de dulces"
+encabezado = "La mesa de dulces que todos van a fotografiar"
+subtitulo = "Gelatinas individuales, figuras y más"
+texto = """La mesa de dulces es lo primero que todos ven en una fiesta.
+
+Gelatinas individuales, mini figuras y diseños que combinan con tu tema para que se vea de revista.
+
+Arma la tuya: {sitio}"""
+hashtags = "#MesaDeDulces #CandyBar"
+
+[[campana]]
+clave = "A5"
+titulo = "Arranque · Aparta tu fecha"
+encabezado = "Aparta tu fecha con tiempo"
+subtitulo = "Pedidos con al menos 3 días de anticipación"
+texto = """¿Ya tienes fecha para tu fiesta? Apártala con tiempo.
+
+Cada día preparamos un número limitado de gelatinas para que todas salgan perfectas. Elige tu diseño y tu fecha en {sitio} y asegura la tuya."""
+hashtags = "#Gelatinas #Fiestas"
+
+[[campana]]
+clave = "A6"
+titulo = "Arranque · Entregas"
+encabezado = "Somos de aquí y entregamos aquí"
+subtitulo = "Cuernavaca y alrededores"
+texto = """Somos de Cuernavaca y entregamos en Cuernavaca y alrededores.
+
+Después de tu pedido acordamos contigo por WhatsApp el lugar y la hora de entrega, para que tu gelatina llegue fresca a tu fiesta.
+
+Haz tu pedido: {sitio}"""
+hashtags = "#HechoEnCuernavaca #Gelatinas"

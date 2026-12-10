@@ -432,3 +432,17 @@ from .pagos import router as router_pagos  # noqa: E402
 app.include_router(router_cuenta)
 app.include_router(router_admin_extra)
 app.include_router(router_pagos)
+
+if config.MARKETING:
+    from .marketing import router as router_marketing  # noqa: E402
+    app.include_router(router_marketing)
+
+    @app.on_event("startup")
+    async def _revisor_programadas():
+        # Publica en Facebook las programadas cuya hora llegó. Un solo worker por tienda (tienda@.service),
+        # así que no hay dos revisores compitiendo por la misma publicación.
+        import asyncio
+        from .marketing import bucle_programadas
+        from .marketing_ia import soltar_atoradas
+        soltar_atoradas()
+        app.state.revisor = asyncio.create_task(bucle_programadas())

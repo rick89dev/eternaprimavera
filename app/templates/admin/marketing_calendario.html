@@ -1,0 +1,104 @@
+{% extends "admin/base.html" %}
+{% block contenido %}
+<div class="res-cab"><h1>Marketing</h1><div class="res-acciones"><a href="/admin/marketing/nueva" class="btn-negro-borde">+ PRODUCTOS</a><button type="button" class="btn-negro-borde" onclick="document.getElementById('mkIdea').hidden=false;document.getElementById('mkIdeaTxt').focus()">✨ IDEA CON IA</button><button type="button" class="btn-negro" onclick="document.getElementById('mkParrilla').hidden=false">GENERAR {{ dias_parrilla }} DÍAS</button></div></div>
+<form method="post" action="/admin/marketing/parrilla" class="mk-idea" id="mkParrilla" hidden onsubmit="this.querySelector('.btn-negro').disabled=true">
+  <p><b>{{ dias_parrilla * 2 }} propuestas para {{ dias_parrilla }} días:</b> cada día, a las 2:00 p.m. una pieza en stock (primero las que nunca has publicado) y a las 8:00 p.m. un tema libre que planea la IA. Todo queda por aprobar. Las escenas tardan unos {{ dias_parrilla + 1 }} minutos en total.</p>
+  {% if en_stock < dias_parrilla %}<p class="neg">Solo hay {{ en_stock }} pieza(s) en stock con foto: se crearán {{ en_stock }} publicaciones de producto y {{ dias_parrilla }} de tema libre.</p>{% endif %}
+  <label class="mk-inicio">Empezar el<input type="date" name="inicio" value="{{ primer_libre.isoformat() }}"></label>
+  <div><button class="btn-negro">GENERAR {{ dias_parrilla * 2 }} PROPUESTAS</button> <button type="button" class="mini" onclick="this.closest('form').hidden=true">Cancelar</button></div>
+</form>
+<form method="post" action="/admin/marketing/idea" class="mk-idea" id="mkIdea" hidden onsubmit="this.querySelector('button').disabled=true">
+  <label>¿Qué quieres publicar? La IA arma la imagen, el texto y los hashtags; tú la revisas antes de publicar.
+    <textarea name="idea" id="mkIdeaTxt" rows="3" required placeholder="Ej.: {{ cfg.MK.get('ia', {}).get('ejemplo_idea', 'una fecha especial que se acerca · un consejo útil · algo nuevo del catálogo') }}"></textarea></label>
+  <div><button class="btn-negro">CREAR CON IA</button> <button type="button" class="mini" onclick="this.closest('form').hidden=true">Cancelar</button></div>
+</form>
+{% if not fb_listo %}<p class="error">La página de Facebook todavía no está conectada en el servidor: puedes preparar y revisar publicaciones, pero no publicarlas.</p>{% endif %}
+{% if ok.startswith('parrilla:') %}<p class="ok">Listo: {{ ok.split(':')[1] }} de productos y {{ dias_parrilla }} de tema libre. La IA está terminando las escenas en segundo plano (unos {{ dias_parrilla + 1 }} minutos); puedes seguir trabajando.</p>{% endif %}
+{% if ok.startswith('campana:') %}<p class="ok">Campaña cargada: {{ ok.split(':')[1] }} publicaciones nuevas, cada una con su fecha propuesta.</p>{% endif %}
+{% if total_campana and campana_cargada < total_campana %}
+<form method="post" action="/admin/marketing/campana" class="mk-campana">
+  <span><b>Campaña de arranque</b>: {{ total_campana }} publicaciones ya escritas para presentar la tienda.</span>
+  <button class="btn-negro-borde">CARGAR CAMPAÑA</button>
+</form>
+{% endif %}
+<nav class="filtros mk-estados">
+  <a href="/admin/marketing" class="on">Calendario</a>
+  {% for k, n in estados %}<a href="?estado={{ k }}">{{ n }} ({{ conteo.get(k, 0) }})</a>{% endfor %}
+</nav>
+<p class="ad-ayuda mk-leyenda">Arrastra una publicación a otro día para cambiar su fecha (conserva su hora). Suéltala <b>encima de otra</b> para que intercambien día y hora. Ábrela para aprobarla.
+  <span class="mk-ley borrador">Por aprobar</span><span class="mk-ley programada">Programada</span><span class="mk-ley publicada">Publicada</span></p>
+<p class="error" id="mkAviso" hidden></p>
+
+<div class="mk-cal-wrap{{ ' con-lado' if sin_fecha }}">
+  {% if sin_fecha %}
+  <aside class="mk-sin" data-dia="">
+    <h2>Sin fecha ({{ sin_fecha|length }})</h2>
+    <form method="post" action="/admin/marketing/proponer"><button class="mini">Proponer fechas</button></form>
+    {% for p in sin_fecha %}{% include "admin/_mk_item.html" %}{% endfor %}
+  </aside>
+  {% endif %}
+  <div class="mk-cal">
+    <div class="mk-cal-nav">
+      <a href="?semana={{ semana - 1 }}" class="mini" aria-label="Semana anterior">‹ Anterior</a>
+      <b>{{ semanas[0][0].strftime('%d/%m') }} – {{ semanas[-1][-1].strftime('%d/%m/%Y') }}</b>
+      <span><a href="/admin/marketing" class="mini">Hoy</a> <a href="?semana={{ semana + 1 }}" class="mini" aria-label="Semana siguiente">Siguiente ›</a></span>
+    </div>
+    <div class="mk-cal-dias">{% for d in dias %}<span>{{ d }}</span>{% endfor %}</div>
+    <div class="mk-cal-grid">
+      {% for sem in semanas %}{% for dia in sem %}
+      <div class="mk-dia{{ ' hoy' if dia == hoy }}{{ ' pasado' if dia < hoy }}{{ ' vacio-dia' if dia not in por_dia }}" data-dia="{{ dia.isoformat() }}">
+        <div class="mk-dia-num"><span class="mk-dia-sem">{{ dias[dia.weekday()] }}</span> {{ dia.day }}{% if dia.day == 1 or loop.first %} <small>{{ ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][dia.month-1] }}</small>{% endif %}{% if dia == hoy %} <small>· hoy</small>{% endif %}</div>
+        {% for p in por_dia.get(dia, []) %}{% include "admin/_mk_item.html" %}{% endfor %}
+      </div>
+      {% endfor %}{% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const aviso=document.getElementById('mkAviso'); let arrastrando=null;
+  function avisar(t){ aviso.textContent=t; aviso.hidden=!t; if(t) setTimeout(()=>aviso.hidden=true,5000); }
+  document.querySelectorAll('.mk-item[draggable=true]').forEach(el=>{
+    el.addEventListener('dragstart',e=>{ arrastrando=el; el.classList.add('moviendo'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',el.dataset.id); });
+    el.addEventListener('dragend',()=>{ el.classList.remove('moviendo'); document.querySelectorAll('.sobre').forEach(x=>x.classList.remove('sobre')); });
+  });
+  // Soltar encima de otra publicacion: intercambian dia y hora
+  document.querySelectorAll('.mk-item[draggable=true]').forEach(destino=>{
+    destino.addEventListener('dragover',e=>{ if(!arrastrando||arrastrando===destino) return; e.preventDefault(); e.stopPropagation(); destino.classList.add('sobre-item'); });
+    destino.addEventListener('dragleave',()=>destino.classList.remove('sobre-item'));
+    destino.addEventListener('drop',async e=>{
+      e.preventDefault(); e.stopPropagation(); destino.classList.remove('sobre-item');
+      const el=arrastrando; arrastrando=null; if(!el||el===destino) return;
+      if(el.parentNode.classList.contains('mk-sin')){ avisar('Primero suéltala en un día; luego puedes intercambiarla.'); return; }
+      const datos=new FormData(); datos.append('con',destino.dataset.id);
+      try{
+        const r=await fetch('/admin/marketing/'+el.dataset.id+'/intercambiar',{method:'POST',body:datos}); const j=await r.json();
+        if(!r.ok) throw new Error(j.error||'No se pudieron intercambiar.');
+        const ponerEn=(item,info)=>{ const dia=document.querySelector('.mk-dia[data-dia="'+info.dia+'"]'); item.querySelector('.mk-hora').textContent=info.hora;
+          if(dia){ dia.appendChild(item); dia.classList.remove('vacio-dia'); [...dia.querySelectorAll('.mk-item')].sort((x,y)=>x.querySelector('.mk-hora').textContent.localeCompare(y.querySelector('.mk-hora').textContent)).forEach(x=>dia.appendChild(x)); } };
+        ponerEn(el,j.a); ponerEn(destino,j.b); avisar('');
+      }catch(err){ avisar(err.message); }
+    });
+  });
+  document.querySelectorAll('.mk-dia:not(.pasado)').forEach(dia=>{
+    dia.addEventListener('dragover',e=>{ if(!arrastrando) return; e.preventDefault(); dia.classList.add('sobre'); });
+    dia.addEventListener('dragleave',()=>dia.classList.remove('sobre'));
+    dia.addEventListener('drop',async e=>{
+      e.preventDefault(); dia.classList.remove('sobre'); const el=arrastrando; arrastrando=null; if(!el) return;
+      if(el.parentNode===dia) return;
+      const origen=el.parentNode, antes=el.nextSibling;
+      dia.appendChild(el); dia.classList.remove('vacio-dia'); el.classList.add('guardando');
+      const datos=new FormData(); datos.append('dia',dia.dataset.dia);
+      try{
+        const r=await fetch('/admin/marketing/'+el.dataset.id+'/mover',{method:'POST',body:datos});
+        const j=await r.json();
+        if(!r.ok) throw new Error(j.error||'No se pudo mover.');
+        el.querySelector('.mk-hora').textContent=j.hora; avisar('');
+        if(origen.classList.contains('mk-sin')){ const n=origen.querySelectorAll('.mk-item').length; origen.querySelector('h2').textContent='Sin fecha ('+n+')'; }
+      }catch(err){ origen.insertBefore(el,antes); avisar(err.message); }
+      finally{ el.classList.remove('guardando'); }
+    });
+  });
+})();
+</script>
+{% endblock %}
