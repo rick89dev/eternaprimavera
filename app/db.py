@@ -40,6 +40,7 @@ class Producto(Base):
     destacado: Mapped[bool] = mapped_column(Boolean, default=False)
     apartado: Mapped[bool] = mapped_column(Boolean, default=False)  # sin piezas libres: todas en pedidos
     piezas: Mapped[int] = mapped_column(Integer, default=1)    # piezas compradas (inventario total)
+    rinde: Mapped[int] = mapped_column(Integer, default=1)     # piezas fabricadas con los insumos de su receta (10 vasos, 1 gelatina grande)
     vendidas: Mapped[int] = mapped_column(Integer, default=0)  # cache: suma de ventas
     apartadas: Mapped[int] = mapped_column(Integer, default=0)  # cache: en pedidos nuevos/confirmados
     visible: Mapped[bool] = mapped_column(Boolean, default=True)

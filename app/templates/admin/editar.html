@@ -64,13 +64,14 @@
     <label id="campoVendedor">Vendedor (consignación)<input name="vendedor" value="{{ p.vendedor if p else '' }}" placeholder="Nombre y teléfono"></label>
     <div class="calc-margen" id="calcMargen"></div>
   </fieldset>
-  {#- Receta: lo que lleva UNA pieza (app/insumos.py). Solo para lo que se prepara; al preparar un pedido se
+  {#- Receta: insumos de una tanda y cuántas piezas se fabricaron con ella (app/insumos.py). Solo para lo que se prepara; al preparar un pedido se
       precargan con esto los insumos usados. Se guarda junto con el producto. -#}
   <fieldset class="ancho precios" id="campoReceta" {% if not prep %}style="display:none"{% endif %}>
-    <legend>Receta: insumos de una pieza</legend>
+    <legend>Receta: insumos</legend>
     {% if ok == 'receta' %}<p class="ok">Receta guardada ✓</p>{% endif %}
     {% if insumos_receta %}
-    <p class="ad-ayuda rec-ayuda">Lo que lleva <b>una</b> pieza: por ejemplo 250 ml de leche, 1 sobre de gelatina, 1 vaso. Puedes escribirla en gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, los insumos usados se llenan solos con esta receta.</p>
+    <p class="ad-ayuda rec-ayuda">Anota los insumos que usaste y cuántas piezas fabricaste con ellos. Por ejemplo: con 2 litros de leche, 4 sobres y 10 vasos <b>fabricaste 10</b> gelatinas de vaso; para una gelatina grande, <b>1</b>. El costo de los insumos se divide entre las piezas fabricadas. Puedes escribir gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, los insumos usados se llenan solos en proporción a las piezas pedidas.</p>
+    <label class="rec-rinde">Piezas fabricadas con estos insumos <input name="r_rinde" id="recRinde" type="number" min="1" step="1" value="{{ rinde or 1 }}"></label>
     {% set total = (receta|length if receta else 0) + 4 %}
     <input type="hidden" name="r_total" value="{{ total }}">
     {% for i in range(total) %}{% set r = receta[i] if receta and i < receta|length else none %}
@@ -81,7 +82,7 @@
       <select name="r_unidad_{{ i }}" id="rU{{ i }}" data-actual="{{ r.unidad if r else '' }}" class="rec-uni"></select>
     </div>
     {% endfor %}
-    <p class="rec-costo">Costo de una pieza según la receta: <b id="recCosto">{{ '$%.2f'|format(costo_receta or 0) }}</b> <span id="recGana"></span> <small>(al costo promedio de tus insumos)</small></p>
+    <p class="rec-costo">Costo de los insumos: <b id="recTotal">{{ '$%.2f'|format(costo_total_receta or 0) }}</b> · costo por pieza: <b id="recCosto">{{ '$%.2f'|format(costo_receta or 0) }}</b> <span id="recGana"></span> <small>(al costo promedio de tus insumos)</small></p>
     {% else %}<p class="ad-ayuda rec-ayuda">Para armar la receta, primero da de alta tus ingredientes y materiales en <a href="/admin/insumos">Insumos</a> (por ejemplo: leche, 5 litros, $100). Después regresa aquí.</p>{% endif %}
   </fieldset>
   <label class="ancho">Descripción corta <small>(aparece en la tarjeta y arriba de la ficha)</small><input name="resumen" maxlength="250" value="{{ p.resumen if p else '' }}" placeholder="Una frase que antoje"></label>
@@ -186,7 +187,8 @@ boton.addEventListener('click',llenarIA);
   const costo=()=>{let t=0;document.querySelectorAll('.rec-renglon').forEach(r=>{const o=r.querySelector('.rec-ins').selectedOptions[0];
     const c=parseFloat((r.querySelector('.rec-cant').value||'').replace(',','.')), u=r.querySelector('.rec-uni').value;
     if(!o||!o.value||isNaN(c))return; const base=o.dataset.base, f=(F[u]&&F[base])?F[u]/F[base]:1; t+=c*f*parseFloat(o.dataset.costo||0);});
-    const el=document.getElementById('recCosto'); if(!el)return; el.textContent=pesos(t);
+    const el=document.getElementById('recCosto'); if(!el)return; document.getElementById('recTotal').textContent=pesos(t);
+    const n=Math.max(parseInt(document.getElementById('recRinde').value)||1,1); t=t/n; el.textContent=pesos(t);
     const pr=parseFloat((document.getElementById('fPrecio')||{}).value); document.getElementById('recGana').textContent=isNaN(pr)?'':`· precio ${pesos(pr)} · ganas ${pesos(pr-t)}`;};
   document.querySelectorAll('.rec-ins').forEach(s=>{
     const u=document.getElementById('rU'+s.dataset.i);
@@ -194,8 +196,8 @@ boton.addEventListener('click',llenarIA);
       u.innerHTML=us.map(x=>`<option value="${x}" ${x===antes?'selected':''}>${NOM[x]||x}</option>`).join(''); costo();};
     s.addEventListener('change',pinta); pinta();
   });
-  document.querySelectorAll('.rec-cant,.rec-uni,#fPrecio').forEach(e=>e.addEventListener('input',costo)); costo();
+  document.querySelectorAll('.rec-cant,.rec-uni,#fPrecio,#recRinde').forEach(e=>e.addEventListener('input',costo)); costo();
 })();
 </script>
-<style>#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
+<style>#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-rinde{display:flex;align-items:center;gap:8px;font-weight:600}.rec-rinde input{width:90px;padding:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
 {% endblock %}

@@ -269,10 +269,11 @@ def receta(db, producto_id: int) -> list:
     return list(db.scalars(select(RecetaInsumo).where(RecetaInsumo.producto_id == producto_id).order_by(RecetaInsumo.id)))
 
 
-def costo_receta(filas) -> float:
-    """Costo de una pieza según su receta, al costo promedio de hoy."""
-    return round(sum(convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (r.insumo.costo_promedio or 0)
-                     for r in filas if r.insumo), 2)
+def costo_receta(filas, rinde: int = 1) -> float:
+    """Costo de una pieza: costo de los insumos de la receta (al costo promedio de hoy) entre las piezas fabricadas."""
+    total = sum(convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (r.insumo.costo_promedio or 0)
+                for r in filas if r.insumo)
+    return round(total / max(rinde or 1, 1), 2)
 
 
 def sugerido_pedido(db, p: Pedido) -> list[dict]:
@@ -281,10 +282,12 @@ def sugerido_pedido(db, p: Pedido) -> list[dict]:
     for it in p.items:
         if not it.producto_id:
             continue
+        rinde = max((it.producto.rinde if it.producto else 1) or 1, 1)
         for r in receta(db, it.producto_id):
             if not r.insumo or not r.insumo.activo:
                 continue
-            cant = convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (it.cantidad or 1)
+            # la receta es para "rinde" piezas fabricadas: se usa la parte proporcional a las piezas pedidas
+            cant = convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (it.cantidad or 1) / rinde
             d = total.setdefault(r.insumo_id, {"insumo": r.insumo, "cantidad": 0.0, "para": []})
             d["cantidad"] += cant
             d["para"].append(f"{it.cantidad} × {it.nombre}")
@@ -294,13 +297,19 @@ def sugerido_pedido(db, p: Pedido) -> list[dict]:
 def contexto_producto(db, p) -> dict:
     filas = receta(db, p.id) if p else []
     activos = list(db.scalars(select(Insumo).where(Insumo.activo.is_(True)).order_by(Insumo.nombre)))
-    return {"receta": filas, "costo_receta": costo_receta(filas),
+    rinde = max((p.rinde if p else 1) or 1, 1)
+    return {"receta": filas, "rinde": rinde, "costo_total_receta": costo_receta(filas), "costo_receta": costo_receta(filas, rinde),
             "insumos_receta": [(i, unidades_receta(i.unidad)) for i in activos]}
 
 
 def guardar_receta_form(db, pid: int, f) -> None:
     """Reemplaza la receta del producto con los renglones r_insumo_i / r_cantidad_i / r_unidad_i del formulario."""
-    from .db import RecetaInsumo
+    from .db import Producto, RecetaInsumo
+    p = db.get(Producto, pid)
+    try:
+        p.rinde = max(int(numero(f.get("r_rinde")) or 1), 1)
+    except (TypeError, ValueError):
+        p.rinde = 1
     for r in receta(db, pid):
         db.delete(r)
     db.flush()
