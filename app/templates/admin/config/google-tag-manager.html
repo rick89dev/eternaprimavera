@@ -1,0 +1,7 @@
+<p class="cf-nota">Tag Manager sirve para agregar etiquetas de otras plataformas sin tocar el código. Hoy el contenedor no tiene etiquetas propias, así que conviene dejarlo <b>apagado</b> hasta que se use. No pongas dentro la etiqueta de Google Analytics: la tienda ya la carga y las visitas se contarían doble.</p>
+<form method="post" action="/admin/configuracion/google-tag-manager" class="ad-form">
+  <label>ID del contenedor <small>(tagmanager.google.com, arriba a la derecha)</small>
+    <input name="gtm_id" value="{{ gtm_id }}" placeholder="GTM-XXXXXXX" autocomplete="off"></label>
+  <label class="radio"><span><input type="checkbox" name="gtm_activo" value="1" {{ 'checked' if gtm_activo }}> Cargar Tag Manager en la tienda</span></label>
+  <button class="btn-negro">GUARDAR</button>
+</form>

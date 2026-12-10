@@ -62,8 +62,8 @@ USA_TALLA = bool(_mod.get("talla", False))
 USA_MARCA = bool(_mod.get("marca", False))
 USA_COSTO = bool(_mod.get("costo", True))           # costo privado y finanzas de inventario
 MERCADOPAGO = bool(_mod.get("mercadopago", False))
-USA_CONSIGNA = bool(_mod.get("consigna", False))
-MARKETING = bool(_mod.get("marketing", False))         # Admin → Marketing (Facebook)       # piezas a consignación con vendedor
+USA_CONSIGNA = bool(_mod.get("consigna", False))       # piezas a consignación con vendedor
+MARKETING = bool(_mod.get("marketing", False))         # Admin → Marketing (Facebook)
 
 # Entregas
 ENTREGA_CIUDAD = _ent.get("ciudad", "")
@@ -114,5 +114,15 @@ FB_PAGE_ID = os.getenv("FB_PAGE_ID", "")
 FB_PAGE_TOKEN = os.getenv("FB_PAGE_TOKEN", "")
 FB_GRAPH = os.getenv("FB_GRAPH", "https://graph.facebook.com/v23.0")
 SITIO_URL = SITE_URL   # enlaces que salen en las publicaciones
+DOMINIO = SITE_URL.split("://", 1)[-1].split("/")[0].removeprefix("www.")
+
+# Dirección secreta del admin (como la "admin URL" de Magento). En producción pon ADMIN_PATH=/panel-algo
+# en el .env: el admin solo responde ahí y /admin da 404. Vacío o /admin = el admin queda en /admin.
+ADMIN_PATH = "/" + (os.getenv("ADMIN_PATH", "/admin").strip().strip("/") or "admin")
+
+# Medición (Admin › Configuración): lo guardado en el admin manda; esto es solo el valor inicial.
+GA_ID = os.getenv("GA_ID", "")            # Google Analytics 4 (G-XXXXXXXXXX)
+GTM_ID = os.getenv("GTM_ID", "")          # Google Tag Manager (GTM-XXXXXXX)
+FB_PIXEL_ID = os.getenv("FB_PIXEL_ID", "")
 
 DATOS_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,11 @@
+<p class="cf-nota">Una sola clave de OpenAI para toda la tienda: llenar fichas de producto con fotos, las publicaciones de Marketing y la revisión de Menciones en IA. Los cambios se aplican al guardar, sin reiniciar.</p>
+<form method="post" action="/admin/configuracion/openai" class="ad-form" autocomplete="off">
+  <label>Clave de API de OpenAI
+    <small>{% if openai.origen == 'admin' %}(guardada aquí: {{ openai.mascara }}; pega otra solo para reemplazarla){% elif openai.origen == 'servidor' %}(hoy se usa la del servidor: {{ openai.mascara }}){% else %}(sin configurar){% endif %}</small>
+    <input name="openai_clave" type="password" value="" autocomplete="new-password" placeholder="{{ '••••••••' if openai.origen else 'sk-…' }}">
+    <small><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com → API keys</a></small></label>
+  {% if openai.origen == 'admin' %}<label class="radio"><span><input type="checkbox" name="borrar_openai_clave" value="1"> Borrar la clave guardada aquí (vuelve a usar la del servidor, si hay)</span></label>{% endif %}
+  <label>Modelo para textos <small>(fichas y marketing)</small>
+    <input name="ia_modelo" value="{{ ia_modelo }}"></label>
+  <button class="btn-negro">GUARDAR</button>
+</form>

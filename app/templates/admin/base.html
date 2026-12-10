@@ -3,17 +3,60 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin · {{ cfg.NOMBRE }}</title>
-<link rel="icon" href="/static/img/favicon.png">
+<link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/static/rb.css?v={{ ASSET_V.css }}">
-<link rel="stylesheet" href="/tienda/admin.css?v={{ ASSET_V.tcss }}">
+<link rel="stylesheet" href="/static/admin-mg.css?v={{ ASSET_V.mg }}">
+<link rel="stylesheet" href="/tienda/admin.css?v={{ ASSET_V.tadm }}">
 <meta name="robots" content="noindex">
 </head>
-<body class="admin">
-<header class="ad-hd">
-  <a href="/admin" class="ad-marca">{{ cfg.NOMBRE }}</a>
-  <button class="ad-burger" aria-label="Menú" onclick="this.parentNode.classList.toggle('abierto')"><span></span><span></span><span></span></button>
-  <nav><a href="/admin">Resumen</a><a href="/admin/productos">Productos</a><a href="/admin/nuevo">+ Nuevo</a>{% if cfg.MARKETING %}<a href="/admin/marketing">Marketing</a>{% endif %}<a href="/admin/pedidos">Pedidos</a><a href="/admin/gastos">Gastos</a><a href="/admin/usuarios">Usuarios</a><a href="/" target="_blank">Ver tienda</a><a href="/cuenta/salir">Salir{% if usuario %} ({{ usuario.primer_nombre }}){% endif %}</a></nav>
-</header>
-<main class="ad-main">{% block contenido %}{% endblock %}</main>
+{#- Menú lateral con íconos como el admin de ReyBasar, Eterlabs y Vivir Morelos (estilo panel de Magento). -#}
+{% from "admin/_iconos.html" import icono %}
+{% set ruta = request.url.path %}
+{% macro item(url, nombre, ic, exacto=false) -%}
+<a href="{{ url }}" class="{{ 'activo' if (ruta == url if exacto else ruta.startswith(url)) }}">{{ icono(ic) }}<span>{{ nombre }}</span></a>
+{%- endmacro %}
+<body class="admin mg">
+<aside class="mg-side" id="mgSide">
+  <a href="/admin" class="mg-logo mg-logo-texto">{{ cfg.NOMBRE }}</a>
+  <nav>
+    {{ item('/admin', 'Panel', 'panel', true) }}
+    {% set en_catalogo = ruta.startswith('/admin/producto') or ruta.startswith('/admin/nuevo') or ruta.startswith('/admin/categorias') or ruta.startswith('/admin/portada') or ruta.startswith('/admin/sincronizar') %}
+    <div class="mg-grupo {{ 'activo' if en_catalogo }}">
+      <button type="button" class="mg-btn" onclick="mgGrupo(this)">{{ icono('productos') }}<span>Catálogo</span></button>
+      <div class="mg-sub">
+        <div class="mg-sub-cab"><strong>Catálogo</strong><button type="button" aria-label="Cerrar" onclick="mgGrupo(null)">×</button></div>
+        <a href="/admin/productos" class="{{ 'activo' if ruta == '/admin/productos' and not request.query_params.get('estado') }}">Productos</a>
+        <a href="/admin/nuevo" class="{{ 'activo' if ruta == '/admin/nuevo' }}">Nuevo producto</a>
+        {% for url, nombre in admin_menu_catalogo %}<a href="{{ url }}" class="{{ 'activo' if ruta.startswith(url) }}">{{ nombre }}</a>{% endfor %}
+        {% if cfg.USA_COSTO %}<a href="/admin/productos?estado=sin_costo" class="{{ 'activo' if request.query_params.get('estado') == 'sin_costo' }}">Sin costo capturado</a>{% endif %}
+      </div>
+    </div>
+    {% for url, nombre, ic in admin_menu_extra %}{{ item(url, nombre, ic) }}{% endfor %}
+    {{ item('/admin/pedidos', 'Pedidos', 'pedidos') }}
+    {{ item('/admin/gastos', 'Gastos', 'gastos') }}
+    {% if cfg.MARKETING %}{{ item('/admin/marketing', 'Marketing', 'marketing') }}{% endif %}
+    {{ item('/admin/usuarios', 'Usuarios', 'usuarios') }}
+    {{ item('/admin/configuracion', 'Configuración', 'configuracion') }}
+  </nav>
+</aside>
+<script>
+// Prefijo real del admin tomado de la dirección actual (p. ej. /panel-xxxx): las peticiones del admin no dependen de reescribir el HTML.
+const RB_ADMIN='/'+location.pathname.split('/')[1];
+function mgGrupo(b){document.querySelectorAll('.mg-grupo.abierto').forEach(g=>{if(!b||g!==b.parentNode)g.classList.remove('abierto')});if(b)b.parentNode.classList.toggle('abierto');}
+document.addEventListener('click',e=>{if(!e.target.closest('.mg-grupo'))mgGrupo(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')mgGrupo(null)});
+</script>
+<div class="mg-wrap">
+  <header class="mg-top">
+    <button class="mg-burger" aria-label="Menú" onclick="document.body.classList.toggle('mg-menu')"><span></span><span></span><span></span></button>
+    <a href="/admin" class="mg-logo-movil mg-logo-texto">{{ cfg.NOMBRE }}</a>
+    <div class="mg-top-der">
+      <a href="/" target="_blank">{{ icono('tienda') }}<span>Ver tienda</span></a>
+      {% if usuario %}<span class="mg-yo">{{ icono('usuarios') }}<span>{{ usuario.primer_nombre }}</span></span>{% endif %}
+      <a href="/cuenta/salir">{{ icono('salir') }}<span>Salir</span></a>
+    </div>
+  </header>
+  <main class="ad-main">{% block contenido %}{% endblock %}</main>
+</div>
 </body>
 </html>

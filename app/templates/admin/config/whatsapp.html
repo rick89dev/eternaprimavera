@@ -1,0 +1,6 @@
+<p class="cf-nota">El número que sale en los botones de WhatsApp de la tienda (ficha de producto, botón flotante, pie de página y pedido). Cada clic se cuenta en <a href="/admin/metricas">Métricas</a>.</p>
+<form method="post" action="/admin/configuracion/whatsapp" class="ad-form">
+  <label>Número de WhatsApp <small>(52 + 10 dígitos, sin espacios.{% if whatsapp_toml %} En tienda.toml: {{ whatsapp_toml }}.{% endif %} Vacío = no salen los botones)</small>
+    <input name="whatsapp" inputmode="numeric" value="{{ whatsapp }}" placeholder="527771234567"></label>
+  <button class="btn-negro">GUARDAR</button>
+</form>

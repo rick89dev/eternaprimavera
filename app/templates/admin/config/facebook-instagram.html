@@ -1,0 +1,39 @@
+<p class="cf-nota">Con estos datos Marketing publica en tu página y Métricas lee los números de Facebook e Instagram.{% if not hay_token %} <b>Todavía no hay token.</b>{% endif %}</p>
+<details {{ 'open' if not fb_pagina }}><summary>Cómo conectarlo (una sola vez)</summary>
+<ol>
+  <li>En <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener">Configuración del negocio → Usuarios del sistema</a> crea uno y asígnale la página de Facebook y la cuenta de Instagram (con «Ver estadísticas» y «Crear contenido»).</li>
+  <li>Genera su token con los permisos pages_show_list, pages_read_engagement, pages_manage_posts, read_insights, instagram_basic, instagram_content_publish, instagram_manage_insights, business_management y catalog_management.</li>
+  <li>Pégalo abajo como <b>token del usuario del sistema</b>. El token de la página es opcional si ya tienes ese.</li>
+</ol></details>
+<form method="post" action="/admin/configuracion/facebook-instagram" class="ad-form" autocomplete="off">
+  <label>ID de la página de Facebook
+    <input name="fb_pagina_id" inputmode="numeric" value="{{ fb_pagina }}"></label>
+  <label>Token del usuario del sistema <small>{% if token_mask %}(guardado: {{ token_mask }}; pega otro solo para reemplazarlo){% else %}(lee métricas, catálogo y cuentas de Instagram){% endif %}</small>
+    <input name="fb_token" type="password" value="" autocomplete="new-password" placeholder="{{ '••••••••' if token_mask else 'EAA…' }}"></label>
+  {% if token_mask %}<label class="radio"><span><input type="checkbox" name="borrar_fb_token" value="1"> Borrar el token del usuario del sistema</span></label>{% endif %}
+  <label>Token de la página <small>{% if page_token.origen == 'admin' %}(guardado aquí: {{ page_token.mascara }}){% elif page_token.origen == 'servidor' %}(hoy se usa el del servidor: {{ page_token.mascara }}){% else %}(sin configurar; lo usa Marketing para publicar){% endif %}</small>
+    <input name="fb_page_token" type="password" value="" autocomplete="new-password" placeholder="{{ '••••••••' if page_token.origen else 'EAA…' }}"></label>
+  {% if page_token.origen == 'admin' %}<label class="radio"><span><input type="checkbox" name="borrar_fb_page_token" value="1"> Borrar el token de la página guardado aquí</span></label>{% endif %}
+  <label>ID del portafolio comercial <small>(opcional; ayuda a encontrar la cuenta de Instagram)</small>
+    <input name="fb_negocio_id" inputmode="numeric" value="{{ fb_negocio }}"></label>
+  <label>Cuenta de Instagram <small>(la que se lee en Métricas y donde se publica)</small>
+    <select name="ig_cuenta_id">
+      <option value="">La ligada a la página de Facebook</option>
+      {% for c in cuentas_ig %}<option value="{{ c.id }}" {{ 'selected' if c.id == ig_elegida }}>@{{ c.usuario or c.id }}{% if c.seguidores is not none %} · {{ c.seguidores }} seguidores{% endif %} ({{ c.origen }})</option>{% endfor %}
+      {% if ig_elegida and ig_elegida not in cuentas_ig|map(attribute='id')|list %}<option value="{{ ig_elegida }}" selected>{{ ig_elegida }}</option>{% endif %}
+    </select></label>
+  <button class="btn-negro">GUARDAR</button>
+</form>
+<section class="res-bloque" id="diagnostico" style="margin-top:20px;max-width:760px">
+  <h2>Diagnóstico de Meta</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Muestra qué responde Meta a cada consulta de Facebook e Instagram (últimos 7 días). Sirve para saber por qué un número sale en 0. No muestra el token.</p>
+  <a href="/admin/configuracion/facebook-instagram/diagnostico#diagnostico" class="btn-negro" onclick="this.textContent='REVISANDO… (puede tardar)'">VER DIAGNÓSTICO</a>
+  {% if diag %}
+  <div style="margin-top:14px">{% for d in diag %}
+    <details {{ 'open' if d.estado != 200 }}>
+      <summary><b>{{ d.prueba }}</b> · <span style="color:{{ '#4d7a12' if d.estado == 200 else '#c02b27' }}">{{ 'OK' if d.estado == 200 else 'Error ' ~ d.estado }}</span></summary>
+      <small style="color:#6b625b">{{ d.consulta }}</small>
+      <pre>{{ d.texto }}</pre>
+    </details>{% endfor %}</div>
+  {% endif %}
+</section>

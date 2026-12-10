@@ -219,7 +219,7 @@ class ErrorFacebook(Exception):
 async def publicar_en_facebook(pub: Publicacion) -> str:
     """Sube la imagen con su texto a la página. Devuelve el id del post."""
     if not (config.FB_PAGE_ID and config.FB_PAGE_TOKEN):
-        raise ErrorFacebook("Falta conectar la página: FB_PAGE_ID y FB_PAGE_TOKEN en el .env de la tienda.")
+        raise ErrorFacebook("Falta conectar la página en Admin › Configuración › Facebook e Instagram.")
     import httpx
     ruta = marketing_img.CARPETA / pub.imagen
     if not pub.imagen or not ruta.exists():

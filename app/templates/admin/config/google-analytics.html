@@ -1,0 +1,20 @@
+<p class="cf-nota">La <b>cuenta de servicio</b> que se guarda aquí también la usa <a href="/admin/configuracion/search-console">Search Console</a>.</p>
+{% if correo %}<p class="ok">Cuenta de servicio guardada: <b>{{ correo }}</b></p>{% endif %}
+<details {{ 'open' if not ga_guardado }}><summary>Cómo conectarlo (una sola vez)</summary>
+<ol>
+  <li>En <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a> crea un proyecto y activa la <b>Google Analytics Data API</b>.</li>
+  <li>En <b>IAM y administración → Cuentas de servicio</b> crea una cuenta, entra a ella, pestaña <b>Claves → Agregar clave → JSON</b>. Se descarga un archivo.</li>
+  <li>En <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a> → Administrar → <b>Administración de acceso a la propiedad</b>, agrega el correo de la cuenta de servicio (termina en <i>iam.gserviceaccount.com</i>) con rol <b>Lector</b>.</li>
+  <li>En Analytics → Administrar → <b>Detalles de la propiedad</b> copia el <b>ID de la propiedad</b> (solo números; no es el G-…).</li>
+  <li>Sube aquí el archivo JSON y pega el ID de la propiedad.</li>
+</ol></details>
+<form method="post" action="/admin/configuracion/google-analytics" enctype="multipart/form-data" class="ad-form">
+  <label>ID de medición <small>(Administrar → Flujos de datos → tu sitio; es la etiqueta que cuenta las visitas en la tienda. Vacío = no se carga Analytics)</small>
+    <input name="ga_id" value="{{ ga_id }}" placeholder="G-XXXXXXXXXX" autocomplete="off"></label>
+  <label>ID de la propiedad <small>(solo números; sirve para leer los reportes en Métricas)</small>
+    <input name="propiedad" inputmode="numeric" value="{{ ga_prop }}" placeholder="Ej. 412345678"></label>
+  <label>Archivo JSON de la cuenta de servicio {% if ga_guardado %}<small>(ya hay uno guardado; sube otro solo para reemplazarlo)</small>{% endif %}
+    <input type="file" name="archivo" accept=".json,application/json"></label>
+  {% if ga_guardado %}<label class="radio"><span><input type="checkbox" name="borrar" value="1"> Borrar la cuenta de servicio guardada</span></label>{% endif %}
+  <button class="btn-negro">GUARDAR</button>
+</form>

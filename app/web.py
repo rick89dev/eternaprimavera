@@ -59,7 +59,8 @@ _MTIMES: dict[str, float] = {}
 def _refrescar_versiones() -> None:
     """Si cambió un CSS/JS, cambia su huella sin reiniciar (el navegador baja la versión nueva)."""
     for clave, ruta in (("css", APP_DIR / "static" / "rb.css"), ("js", APP_DIR / "static" / "rb.js"),
-                        ("tcss", TIENDA_STATIC / "tienda.css"), ("tjs", TIENDA_STATIC / "tienda.js")):
+                        ("tcss", TIENDA_STATIC / "tienda.css"), ("tjs", TIENDA_STATIC / "tienda.js"),
+                        ("mg", APP_DIR / "static" / "admin-mg.css"), ("tadm", TIENDA_STATIC / "admin.css")):
         try:
             m = ruta.stat().st_mtime
         except OSError:
@@ -68,7 +69,12 @@ def _refrescar_versiones() -> None:
             _MTIMES[clave] = m
             ASSET_V[clave] = _version(ruta)
 ASSET_V = {"css": _version(APP_DIR / "static" / "rb.css"), "js": _version(APP_DIR / "static" / "rb.js"),
-           "tcss": _version(TIENDA_STATIC / "tienda.css"), "tjs": _version(TIENDA_STATIC / "tienda.js")}
+           "tcss": _version(TIENDA_STATIC / "tienda.css"), "tjs": _version(TIENDA_STATIC / "tienda.js"),
+           "mg": _version(APP_DIR / "static" / "admin-mg.css"), "tadm": _version(TIENDA_STATIC / "admin.css")}
+
+# Menú del admin: los módulos agregan aquí sus páginas al arrancar (admin/base.html).
+ADMIN_MENU_CATALOGO: list[tuple[str, str]] = []        # (url, nombre) dentro de Catálogo
+ADMIN_MENU_EXTRA: list[tuple[str, str, str]] = []      # (url, nombre, ícono) en el menú principal
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
@@ -88,7 +94,8 @@ templates.env.filters["pesos"] = pesos
 templates.env.filters["fecha_larga"] = fecha_larga
 templates.env.filters["fecha_corta"] = fecha_corta
 templates.env.globals.update(ASSET_V=ASSET_V, cfg=config, CATEGORIAS=CATEGORIAS, SUBCATEGORIAS=SUBCATEGORIAS, quote=quote,
-                             foto_categoria=foto_categoria, dict=dict)
+                             foto_categoria=foto_categoria, dict=dict,
+                             admin_menu_catalogo=ADMIN_MENU_CATALOGO, admin_menu_extra=ADMIN_MENU_EXTRA)
 
 
 def get_db():

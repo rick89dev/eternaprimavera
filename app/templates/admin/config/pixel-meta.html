@@ -1,0 +1,6 @@
+<p class="cf-nota">El Pixel mide visitas, productos vistos, carritos y pedidos en la tienda (no cuando entras como administrador). Manda el mismo SKU ({{ cfg.SKU_PREFIJO }}-0001) que el catálogo de Facebook, para que los anuncios sepan qué gelatina vio cada persona.</p>
+<form method="post" action="/admin/configuracion/pixel-meta" class="ad-form">
+  <label>ID del Pixel <small>(business.facebook.com → Administrador de eventos → tu píxel. Vacío = no se carga)</small>
+    <input name="pixel_id" inputmode="numeric" value="{{ pixel }}" placeholder="Ej. 670024083519728"></label>
+  <button class="btn-negro">GUARDAR</button>
+</form>

@@ -1,0 +1,23 @@
+<details {{ 'open' if not clarity_proyecto }}><summary>Cómo conectarlo (una sola vez)</summary>
+<ol>
+  <li>En <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener">clarity.microsoft.com</a> crea un proyecto para la tienda.</li>
+  <li>Copia el <b>ID del proyecto</b> (Settings → Overview).</li>
+  <li>Genera un token en <b>Settings → Data export → Generate new API token</b>. Pega ambos aquí.</li>
+</ol></details>
+{% if clarity_error %}<p class="error">Último error de Clarity: {{ clarity_error }}</p>{% endif %}
+<form method="post" action="/admin/configuracion/clarity" class="ad-form">
+  <label>ID del proyecto <small>(carga Clarity en la tienda; vacío = no se carga)</small>
+    <input name="clarity_proyecto" value="{{ clarity_proyecto }}" placeholder="Ej. abcd1234ef" autocomplete="off"></label>
+  <label>Token de exportación {% if clarity_token %}<small>(ya hay uno guardado; pega otro solo para reemplazarlo)</small>{% endif %}
+    <input name="clarity_token" type="password" value="" autocomplete="off" placeholder="{{ '••••••••' if clarity_token else 'Settings → Data export' }}"></label>
+  {% if clarity_token %}<label class="radio"><span><input type="checkbox" name="clarity_borrar" value="1"> Borrar el token de Clarity</span></label>{% endif %}
+  <button class="btn-negro">GUARDAR</button>
+</form>
+{% if clarity_token %}
+<section class="res-bloque" id="clarity-crudo" style="margin-top:20px;max-width:760px">
+  <h2>Diagnóstico de Clarity</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Lo que respondió Clarity en la última foto diaria (una por día; su API permite 10 consultas diarias).</p>
+  <a href="/admin/configuracion/clarity/diagnostico#clarity-crudo" class="btn-negro">VER RESPUESTA DE CLARITY</a>
+  {% if clarity_crudo %}<pre style="margin-top:12px">{{ clarity_crudo }}</pre>{% endif %}
+</section>
+{% endif %}

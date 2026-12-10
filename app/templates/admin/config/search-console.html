@@ -1,0 +1,15 @@
+<details><summary>Cómo conectarlo (una sola vez)</summary>
+<ol>
+  <li>Usa la misma cuenta de servicio de <a href="/admin/configuracion/google-analytics">Google Analytics</a>{% if correo %} (<code>{{ correo }}</code>){% endif %}.</li>
+  <li>En Google Cloud habilita la <a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener">Google Search Console API</a>.</li>
+  <li>En <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a> → Configuración → Usuarios y permisos agrega el correo de la cuenta de servicio con permiso <b>Restringido</b>.</li>
+</ol></details>
+{% if not correo %}<p class="error">Falta la cuenta de servicio. Súbela en <a href="/admin/configuracion/google-analytics">Google Analytics</a>.</p>{% endif %}
+<form method="post" action="/admin/configuracion/search-console" class="ad-form">
+  <label>Sitio en Search Console <small>(opcional; vacío = se detecta solo. Ej. sc-domain:{{ cfg.DOMINIO }})</small>
+    <input name="gsc_sitio" value="{{ gsc_sitio }}" placeholder="Se detecta solo"></label>
+  <label>Etiqueta de verificación de Google <small>(la pide Search Console para comprobar que el sitio es tuyo; pega la etiqueta completa o solo el código)</small>
+    <input name="verificacion" value="{{ verif }}" placeholder='&lt;meta name="google-site-verification" content="..."&gt;'></label>
+  {% if verif %}<p class="ad-ayuda" style="margin:0">✓ La portada de la tienda ya lleva esta etiqueta.</p>{% endif %}
+  <button class="btn-negro">GUARDAR</button>
+</form>

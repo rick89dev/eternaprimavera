@@ -17,6 +17,8 @@ from .web import APP_DIR, edad_confirmada, get_db, o404, render, templates
 app = FastAPI(title=config.NOMBRE, docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, max_age=60 * 60 * 24 * 30,
                    same_site="lax", https_only=config.SECRET_KEY != "cambia-esto-en-produccion")
+from .ruta_admin import RutaAdmin  # noqa: E402
+app.add_middleware(RutaAdmin)  # dentro de GZip: reescribe /admin a la ruta secreta (ADMIN_PATH) antes de comprimir
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 if (config.TIENDA_DIR / "static").is_dir():
@@ -29,6 +31,8 @@ _o404 = o404
 @app.on_event("startup")
 def _startup():
     init_db()
+    from . import claves
+    claves.aplicar()  # las claves guardadas en Admin › Configuración mandan sobre el .env
     with SessionLocal() as db:
         catalogo.sincronizar(db)
 
@@ -428,10 +432,12 @@ def api_estado(pid: int, visible: bool | None = Form(None), db=Depends(get_db)):
 from .cuenta import router as router_cuenta  # noqa: E402
 from .admin_extra import router as router_admin_extra  # noqa: E402
 from .pagos import router as router_pagos  # noqa: E402
+from .configuracion import router as router_configuracion  # noqa: E402
 
 app.include_router(router_cuenta)
 app.include_router(router_admin_extra)
 app.include_router(router_pagos)
+app.include_router(router_configuracion)
 
 if config.MARKETING:
     from .marketing import router as router_marketing  # noqa: E402

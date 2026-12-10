@@ -1,0 +1,23 @@
+<p class="cf-nota">Cada semana se pregunta a ChatGPT, Perplexity y Gemini lo que escribiría un cliente, y se revisa si mencionan o enlazan a {{ cfg.NOMBRE }}. Los resultados salen en <a href="/admin/metricas#menciones">Métricas</a>.</p>
+<details><summary>Dónde se sacan las claves</summary>
+<ol>
+  <li><b>ChatGPT</b> usa la clave de <a href="/admin/configuracion/openai">OpenAI</a>{% if not openai_mask %} (todavía no hay una){% endif %}.</li>
+  <li><b>Perplexity</b>: <a href="https://www.perplexity.ai/account/api" target="_blank" rel="noopener">perplexity.ai → API</a> (pide cargar saldo).</li>
+  <li><b>Gemini</b>: gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</li>
+</ol></details>
+<form method="post" action="/admin/configuracion/menciones-ia" class="ad-form">
+  <label>Preguntas para las IA <small>(una por renglón, máximo 10; como las escribiría un cliente)</small>
+    <textarea name="geo_preguntas" rows="6">{{ geo_preguntas }}</textarea></label>
+  
+    <input name="openai_clave" type="password" value="" autocomplete="off" placeholder="{{ '••••••••' if openai_mask else 'sk-…' }}"></label>
+  
+  {% for k, n in (('perplexity', 'Perplexity'), ('gemini', 'Gemini')) %}
+  <label>Clave de API de {{ n }} {% if geo_claves[k] %}<small>(ya hay una guardada; pega otra solo para reemplazarla)</small>{% endif %}
+    <input name="geo_clave_{{ k }}" type="password" value="" autocomplete="off" placeholder="{{ '••••••••' if geo_claves[k] else 'Pega la clave' }}"></label>
+  {% if geo_claves[k] %}<label class="radio"><span><input type="checkbox" name="geo_borrar_{{ k }}" value="1"> Borrar la clave de {{ n }}</span></label>{% endif %}
+  {% endfor %}
+  <details><summary>Modelos de cada IA (avanzado)</summary>
+  {% for k in geo_modelos %}<label>{{ geo_nombres[k] }}<input name="geo_modelo_{{ k }}" value="{{ geo_modelos[k] }}"></label>{% endfor %}
+  </details>
+  <button class="btn-negro">GUARDAR</button>
+</form>

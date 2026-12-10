@@ -1,0 +1,12 @@
+<p class="cf-nota">Un enlace secreto con los números de <a href="/admin/metricas">Métricas</a> en un archivo fácil de leer para una IA (un agente de marketing puede leerlo y proponer qué hacer). No necesita entrar al admin. Agrega <code>&amp;dias=7</code> o <code>&amp;dias=90</code> para otro periodo.</p>
+<div class="ad-form">
+  {% if url_agente %}
+  <p style="margin:0"><b>Enlace para el agente</b> <small>(no lo compartas en público)</small></p>
+  <div class="mt-url"><input readonly value="{{ url_agente }}" onclick="this.select()" aria-label="Enlace Markdown"></div>
+  <div class="mt-url"><input readonly value="{{ url_agente_json }}" onclick="this.select()" aria-label="Enlace JSON"></div>
+  <form method="post" action="/admin/configuracion/agente-ia" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="mini">Generar otra clave</button><button class="mini" name="quitar" value="1">Desactivar enlace</button></form>
+  {% else %}
+  <form method="post" action="/admin/configuracion/agente-ia"><button class="btn-negro">CREAR ENLACE PARA EL AGENTE</button></form>
+  {% endif %}
+</div>

@@ -1,0 +1,178 @@
+/* Admin y panel de vendedor con el estilo del panel de Magento:
+   menú lateral oscuro con íconos, barra superior blanca, títulos grandes y ligeros,
+   botón principal naranja, tablas con encabezado café oscuro y tarjetas con borde fino. */
+body.mg{--mg-side:#373330;--mg-side2:#524d49;--mg-side-t:#aaa6a0;--mg-naranja:#eb5202;--mg-naranja2:#ba4000;
+  --mg-texto:#303030;--mg-titulo:#41362f;--mg-borde:#e3e3e3;--mg-borde2:#adadad;--mg-azul:#007bdb;--mg-fondo:#f8f8f8;
+  background:var(--mg-fondo);color:var(--mg-texto);display:flex;min-height:100vh}
+
+/* menú lateral */
+.mg-side{width:96px;flex:none;background:var(--mg-side);color:var(--mg-side-t);position:sticky;top:0;height:100vh;overflow-y:auto;z-index:40}
+.mg-logo{display:flex;justify-content:center;align-items:center;height:72px;padding:10px 8px;background:#2b2725}
+.mg-logo img{width:78px;height:auto}
+.mg-side nav{display:flex;flex-direction:column}
+.mg-side nav a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 4px 11px;font-size:12px;line-height:1.15;text-align:center;
+  border-left:4px solid transparent;border-bottom:1px solid #4a4542;letter-spacing:.02em}
+.mg-side nav a svg{color:#aaa6a0}
+.mg-side nav a:hover{background:#4a4542;color:#f7f3eb}.mg-side nav a:hover svg{color:#f7f3eb}
+.mg-side nav a.activo{background:var(--mg-side2);color:#f7f3eb;border-left-color:var(--mg-naranja)}
+.mg-side nav a.activo svg{color:#f7f3eb}
+
+/* grupo con submenú desplegable (como Catálogo › Productos en Magento) */
+.mg-btn{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:13px 4px 11px;font:inherit;font-size:12px;line-height:1.15;
+  color:var(--mg-side-t);background:none;border:0;border-left:4px solid transparent;border-bottom:1px solid #4a4542;cursor:pointer;letter-spacing:.02em}
+.mg-btn:hover,.mg-grupo.abierto .mg-btn{background:#4a4542;color:#f7f3eb}
+.mg-grupo.activo .mg-btn{background:var(--mg-side2);color:#f7f3eb;border-left-color:var(--mg-naranja)}
+.mg-sub{display:none;position:fixed;left:96px;top:0;bottom:0;width:280px;background:#4a4542;padding:0 0 20px;z-index:45;box-shadow:4px 0 12px #0005;overflow-y:auto}
+.mg-grupo.abierto .mg-sub{display:block}
+.mg-sub-cab{display:flex;justify-content:space-between;align-items:center;padding:22px 22px 14px;border-bottom:1px solid #5e5853;margin-bottom:8px}
+.mg-sub-cab strong{font-size:22px;font-weight:300;color:#f7f3eb}
+.mg-sub-cab button{background:none;border:0;color:#aaa6a0;font-size:28px;line-height:1;cursor:pointer}
+.mg-side nav .mg-sub a{display:block;text-align:left;padding:11px 22px;color:#f7f3eb;font-size:15px;line-height:1.3;border:0;background:none;letter-spacing:0}
+.mg-side nav .mg-sub a:hover{background:#5e5853}
+.mg-side nav .mg-sub a.activo{color:#fff;font-weight:600;background:none;box-shadow:inset 4px 0 0 var(--mg-naranja)}
+
+/* barra superior */
+.mg-wrap{flex:1;min-width:0;display:flex;flex-direction:column}
+.mg-top{background:#fff;border-bottom:1px solid var(--mg-borde);height:56px;display:flex;align-items:center;justify-content:flex-end;padding:0 24px;gap:14px;position:sticky;top:0;z-index:30}
+.mg-top-der{display:flex;align-items:center;gap:6px}
+.mg-top-der>a,.mg-yo{display:flex;align-items:center;gap:6px;padding:6px 10px;color:var(--mg-titulo);font-size:14px}
+.mg-top-der>a:hover{background:#f0f0f0}
+.mg-top-der svg{width:20px;height:20px}
+.mg-yo{border-left:1px solid var(--mg-borde);border-right:1px solid var(--mg-borde)}
+.mg-burger,.mg-logo-movil{display:none}
+
+/* contenido */
+.mg .ad-main{max-width:1320px;width:100%;margin:0;padding:24px 30px 40px}
+.mg h1,.mg .res-cab h1{font-weight:300;font-size:30px;text-transform:none;letter-spacing:0;color:var(--mg-titulo);margin:0 0 6px}
+.mg h2,.mg .res-bloque h2{font-weight:600;font-size:18px;text-transform:none;letter-spacing:0;color:var(--mg-titulo)}
+.mg .res-cab{background:#fff;border:1px solid var(--mg-borde);padding:14px 18px;margin:0 0 20px}
+.mg main a:not([class]){color:var(--mg-azul)}
+.mg main a:not([class]):hover{text-decoration:underline}
+
+/* botones */
+.mg .btn-negro{background:var(--mg-naranja);border:1px solid var(--mg-naranja);color:#fff;box-shadow:none;font-weight:600;letter-spacing:.02em;border-radius:0}
+.mg .btn-negro:hover{background:var(--mg-naranja2);border-color:var(--mg-naranja2);color:#fff}
+.mg .btn-negro-borde{background:#e3e3e3;border:1px solid var(--mg-borde2);color:#514943;box-shadow:none;font-weight:600;border-radius:0}
+.mg .btn-negro-borde:hover{background:#dbdbdb;color:#514943}
+.mg .mini{background:#e3e3e3;border:1px solid var(--mg-borde2);color:#514943;padding:4px 12px}
+.mg .mini:hover{background:#dbdbdb;color:#514943}
+.mg .mini.rojo{background:#fff;border-color:#e22626;color:#e22626}
+.mg .mini.rojo:hover{background:#e22626;color:#fff}
+.mg .mini-link{color:var(--mg-azul)}
+
+/* formularios */
+.mg input,.mg select,.mg textarea{border:1px solid var(--mg-borde2);border-radius:1px;background:#fff;color:var(--mg-texto)}
+.mg input:focus,.mg select:focus,.mg textarea:focus{outline:0;border-color:var(--mg-azul);box-shadow:0 0 3px 1px #68a8e0}
+.mg .ad-form{background:#fff;border:1px solid var(--mg-borde);padding:24px}
+.mg .ad-form label{font-weight:600;color:var(--mg-titulo);font-size:14px}
+.mg .ad-filtros{background:#fff;border:1px solid var(--mg-borde);padding:12px}
+
+/* tablas (cuadrícula de Magento) */
+.mg .ad-tabla{background:#fff;border:1px solid #d6d6d6}
+.mg .ad-tabla th{background:#514943;color:#fff;font-weight:600;padding:10px;border-left:1px dashed #8a837f;font-size:14px}
+.mg .ad-tabla th:first-child{border-left:0}
+.mg .ad-tabla td{padding:10px;border:0;border-left:1px dashed #d6d6d6;border-bottom:1px solid #e3e3e3}
+.mg .ad-tabla td:first-child{border-left:0}
+.mg .ad-tabla tbody tr:nth-child(even) td{background:#f5f5f5}
+.mg .ad-tabla tbody tr:hover td{background:#e5f7fe}
+.mg .tag{background:#514943;border-radius:2px;padding:1px 6px}
+.mg .tag.gris{background:#8a837f}
+
+/* tarjetas e indicadores (como el tablero de Magento) */
+.mg .finanzas{gap:14px}
+.mg .fz-tarjeta{border:1px solid var(--mg-borde);border-top:3px solid var(--mg-naranja);padding:14px 16px}
+.mg .fz-tarjeta small{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:#514943}
+.mg .fz-tarjeta b{font-size:26px;font-weight:600;color:var(--mg-titulo)}
+.mg .fz-tarjeta span{color:#666}
+.mg .fz-tarjeta.verde{border-top-color:#79a22e}.mg .fz-tarjeta.verde b{color:#5b7f1a}
+.mg .fz-tarjeta.rojo{border-top-color:#e22626}.mg .fz-tarjeta.rojo b{color:#e22626}
+.mg .fz-barra i{background:var(--mg-naranja)}
+.mg .res-bloque,.mg .balance-grande{background:#fff;border:1px solid var(--mg-borde)}
+
+/* mensajes */
+.mg .ok{background:#e5efe5;color:#006400;border-left:4px solid #79a22e;padding:10px 14px}
+.mg .error{background:#fae5e5;color:#e02b27;border-left:4px solid #e22626;padding:10px 14px}
+.mg .ad-ayuda,.mg .aviso-costo,.mg .aviso-cobro{background:#fffbbb;border-left:4px solid #e6ac00;color:#41362f;padding:10px 14px}
+
+/* celular: el menú lateral se vuelve un panel que se abre con el botón */
+@media (max-width:900px){
+  body.mg{display:block}
+  .mg-side{position:fixed;left:0;top:56px;bottom:0;height:auto;width:100%;transform:translateX(-100%);transition:transform .2s}
+  .mg-menu .mg-side{transform:none}
+  .mg-side .mg-logo{display:none}
+  .mg-side nav{display:grid;grid-template-columns:repeat(3,1fr)}
+  .mg-side nav a{padding:18px 4px;border-left:0;border-bottom:1px solid #4a4542;border-right:1px solid #4a4542}
+  .mg-side nav a.activo{border-left:0;box-shadow:inset 0 -3px 0 var(--mg-naranja)}
+  .mg-grupo{display:contents}
+  .mg-btn{padding:18px 4px;border-left:0;border-right:1px solid #4a4542}
+  .mg-grupo.activo .mg-btn{border-left:0;box-shadow:inset 0 -3px 0 var(--mg-naranja)}
+  .mg-sub{position:static;width:auto;grid-column:1/-1;box-shadow:none;padding-bottom:8px}
+  .mg-sub-cab{padding:12px 18px 8px}.mg-sub-cab strong{font-size:18px}
+  .mg-top{background:var(--mg-side);border:0;justify-content:space-between;padding:0 10px}
+  .mg-burger{display:flex;flex-direction:column;gap:5px;background:none;border:0;padding:8px}
+  .mg-burger span{display:block;width:24px;height:3px;background:#fff}
+  .mg-logo-movil{display:block}.mg-logo-movil img{width:96px;height:auto}
+  .mg-top-der>a,.mg-yo{color:#f7f3eb;padding:6px}
+  .mg-top-der>a:hover{background:#4a4542}
+  .mg-top-der span span,.mg-top-der a span{display:none}
+  .mg-yo{border:0}
+  .mg .ad-main{padding:14px 10px 30px}
+  .mg h1,.mg .res-cab h1{font-size:24px}
+}
+
+/* pantalla de acceso del back-office (como el login del admin de Magento) */
+body.mg-login{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--mg-side);padding:20px}
+.mg-login-caja{background:#fff;width:100%;max-width:440px;padding:36px 40px 28px;box-shadow:0 5px 30px #0006}
+.mg-login-logo{width:170px;height:auto;margin:0 auto 18px}
+.mg-login h1{font-size:22px;font-weight:400;text-align:left;margin:0 0 4px;color:var(--mg-naranja)}
+.mg-login-sub{margin:0 0 18px;color:#666;font-size:14px}
+.mg-login form{display:flex;flex-direction:column;gap:14px}
+.mg-login label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--mg-titulo);font-size:14px}
+.mg-login .btn-negro{padding:12px;font-size:15px;margin-top:6px;cursor:pointer}
+.mg-login-pie{margin:22px 0 0;font-size:13px;color:#666;text-align:center}
+.mg-login-pie a{color:var(--mg-azul)}
+@media (max-width:480px){.mg-login-caja{padding:26px 20px}}
+
+/* catálogo del vendedor: pestañas y selección múltiple */
+.mg .cat-tabs{display:flex;gap:0;border-bottom:1px solid #ccc;margin:18px 0 14px}
+.mg .cat-tabs a{padding:12px 20px;color:#41362f;border:1px solid transparent;border-bottom:0;margin-bottom:-1px;font-weight:600}
+.mg .cat-tabs a.on{background:#fff;border-color:#ccc;color:#000;box-shadow:inset 0 3px 0 var(--mg-naranja)}
+.mg .sel-barra{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #ddd;padding:10px 14px;margin-bottom:10px;position:sticky;top:0;z-index:5}
+.mg .sel-barra label{display:flex;flex-direction:row;gap:8px;align-items:center;font-weight:600;cursor:pointer;margin:0}
+.mg .sel-barra .btn-negro{padding:9px 18px;font-size:13px}
+.mg .sel-barra #selCuenta{color:#666}
+.mg .sel-barra button:disabled{opacity:.45;cursor:not-allowed}
+.mg #selForm tbody tr{cursor:pointer}
+.mg #selForm tbody tr.sel-ya{background:#f4f8ec}
+.mg #selForm input[type=checkbox],.mg .sel-barra input[type=checkbox]{width:18px;height:18px;accent-color:var(--mg-naranja)}
+@media (max-width:760px){.mg .cat-tabs{overflow-x:auto;white-space:nowrap}.mg .cat-tabs a{padding:10px 12px}}
+
+/* admin: reventa en el formulario de producto */
+.mg .reventa-admin .radio{flex-direction:row;align-items:center;gap:8px}
+.mg .reventa-admin .radio input{width:auto}
+.mg .reventa-campos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 6px}
+.mg .reventa-admin small{color:#666}
+@media (max-width:760px){.mg .reventa-campos{grid-template-columns:1fr}}
+
+/* Admin › Configuración: secciones a la izquierda (como Tiendas › Configuración de Magento) */
+.mg .cf{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
+.mg .cf-menu{background:#fff;border:1px solid var(--mg-borde);position:sticky;top:76px}
+.mg .cf-grupo{border-bottom:1px solid var(--mg-borde);padding:6px 0 10px}
+.mg .cf-grupo:last-child{border-bottom:0}
+.mg .cf-grupo strong{display:block;padding:12px 18px 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mg-titulo)}
+.mg .cf-grupo a{display:block;padding:8px 18px 8px 26px;color:var(--mg-texto);font-size:14px;border-left:4px solid transparent}
+.mg .cf-grupo a:hover{background:#f0f0f0}
+.mg .cf-grupo a.activo{border-left-color:var(--mg-naranja);background:#f8f8f8;font-weight:600;color:#000}
+.mg .cf-cuerpo{min-width:0}
+.mg .cf-titulo{font-size:22px;font-weight:400;margin:0 0 14px}
+.mg .cf-cuerpo .ad-form:not(.pagos-form){display:flex;flex-direction:column;gap:14px;max-width:760px}
+.mg .cf-cuerpo .ad-form label{display:flex;flex-direction:column;gap:4px}
+.mg .cf-cuerpo .ad-form label.radio{flex-direction:row}
+.mg .cf-cuerpo .ad-form small{font-weight:400;color:#666}
+.mg .cf-cuerpo .ad-form .btn-negro{align-self:flex-start;padding:10px 22px}
+.mg .cf-nota{background:#fffbe6;border:1px solid #e8d48a;padding:10px 14px;font-size:14px;margin:0 0 14px;max-width:760px}
+.mg .cf-cuerpo details{font-size:14px;max-width:760px;margin:0 0 14px;background:#fff;border:1px solid var(--mg-borde);padding:10px 14px}
+.mg .cf-cuerpo details ol{line-height:1.5;margin:8px 0 0}
+.mg .cf-cuerpo pre{white-space:pre-wrap;word-break:break-word;background:#f7f5f2;padding:8px;font-size:12px;max-height:420px;overflow:auto}
+@media (max-width:900px){.mg .cf{grid-template-columns:1fr}.mg .cf-menu{position:static}}
+.mg .cf-cuerpo .mt-url{display:flex;gap:6px}.mg .cf-cuerpo .mt-url input{flex:1;min-width:0;font-family:monospace;font-size:13px}

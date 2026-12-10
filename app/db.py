@@ -267,6 +267,12 @@ class Pedido(Base):
     expira_en: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # apartado sin pagar vence
     mp_preferencia_id: Mapped[str] = mapped_column(String(80), default="")
     mp_pago_id: Mapped[str] = mapped_column(String(40), default="")
+    # De dónde llegó el cliente (app/origen.py): canal facebook|instagram|tiktok|google|whatsapp|ia|directo...
+    # ("" = pedido anterior a dic 2026, sin dato); medio organico|pagado; fuente y campaña según utm o referer
+    origen_canal: Mapped[str] = mapped_column(String(20), default="", index=True)
+    origen_fuente: Mapped[str] = mapped_column(String(80), default="")
+    origen_medio: Mapped[str] = mapped_column(String(20), default="")
+    origen_campana: Mapped[str] = mapped_column(String(80), default="")
 
     usuario: Mapped[Usuario | None] = relationship()
     items: Mapped[list["PedidoItem"]] = relationship(back_populates="pedido", cascade="all, delete-orphan")
@@ -307,6 +313,59 @@ class PedidoItem(Base):
 
     pedido: Mapped[Pedido] = relationship(back_populates="items")
     producto: Mapped[Producto | None] = relationship()
+
+
+class Ajuste(Base):
+    """Ajustes de la tienda (clave → valor) que se capturan en Admin › Configuración: IDs de Google y Meta,
+    tokens, preguntas de Menciones en IA, etc. Lo guardado aquí manda sobre el .env."""
+    __tablename__ = "ajustes"
+
+    clave: Mapped[str] = mapped_column(String(60), primary_key=True)
+    valor: Mapped[str] = mapped_column(Text, default="")
+
+
+class ClicWhatsapp(Base):
+    """Admin › Métricas: cada clic a un botón de WhatsApp de la tienda. Muchos clientes preguntan por
+    WhatsApp antes de pedir, así que es una conversión tan importante como el pedido (ver rb.js)."""
+    __tablename__ = "clics_whatsapp"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fecha: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+    ubicacion: Mapped[str] = mapped_column(String(20), default="sitio")  # producto | flotante | pie | pedido | sitio
+    producto_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    sku: Mapped[str] = mapped_column(String(40), default="")
+    nombre: Mapped[str] = mapped_column(String(200), default="")
+    ruta: Mapped[str] = mapped_column(String(200), default="")
+    origen_canal: Mapped[str] = mapped_column(String(20), default="")
+    origen_fuente: Mapped[str] = mapped_column(String(80), default="")  # p. ej. "ChatGPT" si llegó desde una IA
+
+
+class ClarityDia(Base):
+    """Admin › Métricas: foto diaria de Microsoft Clarity. Su API solo da los últimos 3 días, así que
+    se guarda un resumen por día para poder ver 7, 30 y 90 días (ver app/clarity.py)."""
+    __tablename__ = "clarity_dias"
+
+    fecha: Mapped[str] = mapped_column(String(10), primary_key=True)  # AAAA-MM-DD (día que cubre)
+    datos: Mapped[str] = mapped_column(Text, default="{}")            # JSON con el resumen
+    crudo: Mapped[str] = mapped_column(Text, default="")              # respuesta original de Clarity
+    creado: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+class MencionIA(Base):
+    """Admin › Métricas › Menciones en IA (GEO): cada semana, por pregunta y por asistente, si la
+    respuesta menciona a la tienda y si la enlaza (ver app/geo.py)."""
+    __tablename__ = "menciones_ia"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    semana: Mapped[str] = mapped_column(String(10), index=True)      # lunes de la semana, AAAA-MM-DD
+    pregunta: Mapped[str] = mapped_column(String(300), default="")
+    ia: Mapped[str] = mapped_column(String(20), default="")          # chatgpt | perplexity | gemini | google
+    mencionado: Mapped[bool] = mapped_column(Boolean, default=False)
+    enlazado: Mapped[bool] = mapped_column(Boolean, default=False)
+    respuesta: Mapped[str] = mapped_column(Text, default="")
+    fuentes: Mapped[str] = mapped_column(Text, default="")           # JSON: lista de enlaces que citó
+    error: Mapped[str] = mapped_column(String(300), default="")
+    creado: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
 def init_db() -> None:

@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{#- Admin › Configuración (como Tiendas › Configuración de Magento): secciones a la izquierda y el
+    formulario de la sección elegida a la derecha. Cada sección vive en admin/config/<slug>.html. -#}
+{% block contenido %}
+<div class="res-cab"><h1>Configuración</h1></div>
+<div class="cf">
+  <nav class="cf-menu" aria-label="Secciones de configuración">
+    {% for grupo, secs in secciones %}
+    <div class="cf-grupo"><strong>{{ grupo }}</strong>
+      {% for slug, nombre in secs %}<a href="/admin/configuracion/{{ slug }}" class="{{ 'activo' if slug == seccion }}">{{ nombre }}</a>{% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
+  <div class="cf-cuerpo">
+    <h2 class="cf-titulo">{{ titulo }}</h2>
+    {% if ok %}<p class="ok">Guardado ✓</p>{% endif %}
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% include "admin/config/" ~ seccion ~ ".html" %}
+  </div>
+</div>
+{% endblock %}
