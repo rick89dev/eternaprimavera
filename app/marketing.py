@@ -157,8 +157,10 @@ def _datos_pieza(p: Producto) -> dict:
     d = {"nombre": p.nombre, "precio": p.precio, "precio_antes": p.precio_antes, "categoria": p.categoria_nombre,
          "resumen": p.resumen or None, "descripcion": p.descripcion[:400],
          "detalles": dict(p.detalles_lista) or None, "enlace": f"{config.SITIO_URL}/producto/{p.slug}"}
-    if config.BAJO_PEDIDO:
+    if p.se_prepara:
         d["precio_es_por"] = "pieza (se hace bajo pedido)"
+    elif config.BAJO_PEDIDO:
+        d["disponibles"] = p.disponibles   # artículo de fiesta en existencia
     if config.USA_CONDICION:
         d["estado"] = "nuevo" if p.condicion == "nuevo" else "seminuevo"
     if config.USA_TALLA:

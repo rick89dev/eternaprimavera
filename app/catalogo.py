@@ -203,7 +203,7 @@ def recalcular(db: Session, p: Producto) -> None:
     p.apartadas = db.scalar(select(func.coalesce(func.sum(PedidoItem.cantidad), 0))
                             .join(Pedido, Pedido.id == PedidoItem.pedido_id)
                             .where(PedidoItem.producto_id == p.id, Pedido.estado.in_(PEDIDO_ABIERTO))) or 0
-    if config.BAJO_PEDIDO:  # se hace al pedir: nunca se agota
+    if p.se_prepara:  # se hace al pedir: nunca se agota
         p.vendido = p.apartado = False
         return
     p.vendido = p.vendidas >= (p.piezas or 0)
@@ -321,5 +321,8 @@ def cupo_por_dia() -> int:
 
 
 def piezas_de_cupo(item) -> int:
-    """Piezas de un renglón del pedido que ocupan el cupo del día."""
+    """Piezas de un renglón del pedido que ocupan el cupo del día: solo lo que se prepara.
+    Un renglón cuyo producto ya se borró cuenta (mejor de más que prometer de menos)."""
+    if item.producto is not None and not item.producto.se_prepara:
+        return 0
     return item.cantidad or 0

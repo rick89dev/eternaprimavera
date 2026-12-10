@@ -120,9 +120,10 @@ const RB = (() => {
     $("#cEnvio").textContent = env ? pesos(env) : (costo ? "Gratis" : "Por acordar");
     $("#cTotal").textContent = pesos(sub + env);
 
-    const f = $("#cForm"); if (!f || f.dataset.listo) return;
+    const f = $("#cForm"); if (!f) return;
+    if (opc.fecha) calendario(c);   // se recalcula si cambia el carrito (con o sin gelatinas)
+    if (f.dataset.listo) return;
     f.dataset.listo = 1;
-    if (opc.fecha) calendario();
     f.onsubmit = async e => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(f));
@@ -143,19 +144,26 @@ const RB = (() => {
   }
 
   const j0 = b => (b.dataset.texto || "").includes("MERCADO") ? "CONECTANDO CON MERCADO PAGO…" : "ENVIANDO…";
-  // Fecha de entrega: mínimo según anticipación y aviso si el día ya está lleno
-  async function calendario() {
+  // Fecha de entrega: mínimo según anticipación y aviso si el día ya está lleno.
+  // Lo que se prepara (gelatinas) lleva anticipación y cupo; si el carrito solo trae piezas en existencia
+  // (artículos de fiesta) la anticipación es la corta y no hay días llenos. Sin dato (carritos viejos) = se prepara.
+  let llenos = [], prepAntes = null;
+  async function calendario(c) {
     const inp = $("#cFecha"), ayuda = $("#cFechaAyuda"); if (!inp) return;
-    let llenos = [];
+    const prep = (c || leer()).some(p => p.prep !== "0" && p.prep !== 0) ? 1 : 0;
+    if (prep === prepAntes) return;
+    prepAntes = prep;
+    const revisar = () => { const lleno = llenos.includes(inp.value);
+      inp.setCustomValidity(lleno ? "Ese día ya está lleno, elige otro." : "");
+      if (ayuda) { ayuda.textContent = lleno ? "⚠️ Ese día ya está lleno, elige otro." : ayuda.dataset.base; ayuda.classList.toggle("error-txt", lleno); } };
+    if (!inp.dataset.listo) { inp.dataset.listo = 1; inp.addEventListener("input", revisar); }
     try {
-      const d = await (await fetch("/api/fechas")).json();
-      inp.min = d.minima; if (!inp.value || inp.value < d.minima) inp.value = d.minima;
+      const d = await (await fetch("/api/fechas?prep=" + prep)).json();
+      const antes = inp.min; inp.min = d.minima;
+      if (!inp.value || inp.value < d.minima || inp.value === antes) inp.value = d.minima;
       llenos = d.llenos || [];
-      const revisar = () => { const lleno = llenos.includes(inp.value);
-        inp.setCustomValidity(lleno ? "Ese día ya está lleno, elige otro." : "");
-        if (ayuda) { ayuda.textContent = lleno ? "⚠️ Ese día ya está lleno, elige otro." : ayuda.dataset.base; ayuda.classList.toggle("error-txt", lleno); } };
-      if (ayuda) ayuda.dataset.base = ayuda.textContent;
-      inp.addEventListener("input", revisar); revisar();
+      if (ayuda) ayuda.dataset.base = d.anticipacion ? `Con al menos ${d.anticipacion} día${d.anticipacion > 1 ? "s" : ""} de anticipación.` : "";
+      revisar();
     } catch {}
   }
   function aviso(txt) { const a = $("#cAviso"); if (a) { a.textContent = txt; a.hidden = false; scrollTo(0, 0); } }

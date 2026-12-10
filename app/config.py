@@ -54,6 +54,9 @@ ACTUALIZACION_LEGAL = _contacto.get("actualizacion_legal", "")
 
 # Módulos: qué funciones usa esta tienda
 MODO = _mod.get("modo", "inventario")          # inventario (piezas contadas) | bajo_pedido (se hace al pedir)
+# Modo de la tienda = lo normal de sus categorías. Cada categoría puede decir otra cosa con `preparacion`:
+# preparacion = true  → se hace al pedir: sin piezas contadas, con anticipación y cupo por día;
+# preparacion = false → piezas en existencia (artículos de fiesta): se agotan y se entregan antes.
 BAJO_PEDIDO = MODO == "bajo_pedido"
 FECHA_ENTREGA = bool(_mod.get("fecha_entrega", False))
 LOGIN_OBLIGATORIO = bool(_mod.get("login_obligatorio", True))
@@ -69,8 +72,9 @@ MARKETING = bool(_mod.get("marketing", False))         # Admin → Marketing (Fa
 ENTREGA_CIUDAD = _ent.get("ciudad", "")
 ENTREGA_COSTO = int(_ent.get("costo", 0))                 # 0 = se confirma por WhatsApp
 ENTREGA_GRATIS_DESDE = int(_ent.get("gratis_desde", 0))   # 0 = sin promoción
-ANTICIPACION_DIAS = int(_ent.get("anticipacion_dias", 0))
-CUPO_POR_DIA = int(_ent.get("cupo_por_dia", 0))           # piezas por día; 0 = sin límite
+ANTICIPACION_DIAS = int(_ent.get("anticipacion_dias", 0))                 # productos que se preparan
+ANTICIPACION_EXISTENCIA = int(_ent.get("anticipacion_existencia", 0))     # pedidos solo con piezas en existencia
+CUPO_POR_DIA = int(_ent.get("cupo_por_dia", 0))           # piezas que se preparan por día; 0 = sin límite
 MINUTOS_PARA_PAGAR = int(_ent.get("minutos_para_pagar", 30))
 ZONA_HORARIA = os.getenv("TZ_TIENDA", _ent.get("zona_horaria", "America/Mexico_City"))
 # Todas las horas de la tienda (pedidos, publicaciones programadas) son hora local aunque el
@@ -82,6 +86,17 @@ CATEGORIAS = [(c["clave"], c["nombre"]) for c in T.get("categorias", [])] or [("
 CATEGORIA_NOMBRE = dict(CATEGORIAS)
 # Categorías solo para adultos: no salen en portada, búsqueda ni relacionados, y piden confirmar la edad
 CATEGORIAS_ADULTOS = {c["clave"] for c in T.get("categorias", []) if c.get("adultos")}
+# Categorías que se preparan al pedir (ver `preparacion` arriba, en Módulos)
+CATEGORIAS_PREPARACION = {c["clave"] for c in T.get("categorias", []) if c.get("preparacion", BAJO_PEDIDO)}
+if not T.get("categorias") and BAJO_PEDIDO:
+    CATEGORIAS_PREPARACION = {"otros"}
+
+
+def se_prepara(categoria: str | None) -> bool:
+    """True si los productos de esa categoría se hacen al pedir (anticipación y cupo por día)."""
+    return (categoria or "") in CATEGORIAS_PREPARACION
+
+
 SUBCATEGORIAS = {c["clave"]: [tuple(s) for s in c.get("sub", [])] for c in T.get("categorias", []) if c.get("sub")}
 CATEGORIAS_ANTERIORES: dict[str, str] = {}
 CONDICIONES = [("nuevo", "Nuevo"), ("usado", "Usado")]

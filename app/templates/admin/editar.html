@@ -7,7 +7,8 @@
 {% elif ok %}<p class="ok">Guardado ✓ {% if p and p.visible %}<a href="/producto/{{ p.slug }}" target="_blank">Ver en la tienda</a>{% endif %}</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-{% if p and not cfg.BAJO_PEDIDO %}
+{% set prep = p.se_prepara if p else cfg.se_prepara(CATEGORIAS[0][0]) %}
+{% if p and not p.se_prepara %}
 {% set ns = namespace(cobrado=0, recuperado=0, ganancia=0) %}
 {% for v in ventas %}{% set ns.cobrado = ns.cobrado + v.total %}{% if v.origen_producto != 'consigna' %}{% set ns.recuperado = ns.recuperado + (v.costo_unitario or 0) * v.cantidad %}{% set ns.ganancia = ns.ganancia + (v.ganancia or 0) %}{% endif %}{% endfor %}
 <section class="finanzas finanzas-prod">
@@ -54,11 +55,11 @@
   <label {% if not cfg.USA_TALLA %}style="display:none"{% endif %}>Talla<input name="talla" value="{{ p.talla if p else '' }}" placeholder="M, 10, 25 MX…"></label>
   <label {% if not cfg.USA_MARCA %}style="display:none"{% endif %}>Marca<input name="marca" value="{{ p.marca if p else '' }}"></label>
   <fieldset class="ancho precios">
-    <legend>{{ 'Precio' if cfg.BAJO_PEDIDO else 'Precio e inventario' }}</legend>
+    <legend id="lPrecios">{{ 'Precio' if prep else 'Precio e inventario' }}</legend>
     <label {% if not cfg.USA_CONSIGNA %}style="display:none"{% endif %}>Origen<select name="origen" id="origen">{% for k, n in cfg.ORIGENES %}<option value="{{ k }}" {{ 'selected' if p and p.origen == k }}>{{ n }}</option>{% endfor %}</select></label>
-    <label id="campoCosto" {% if not cfg.USA_COSTO %}data-oculto="1"{% endif %}>{{ 'Me cuesta hacer cada una' if cfg.BAJO_PEDIDO else 'Pagué por pieza' }}<input name="costo" id="fCosto" type="number" min="0" value="{{ p.costo if p and p.costo is not none else '' }}" placeholder="Ej. 100"></label>
+    <label id="campoCosto" {% if not cfg.USA_COSTO %}data-oculto="1"{% endif %}><span id="tCosto">{{ 'Me cuesta hacer cada una' if prep else 'Pagué por pieza' }}</span><input name="costo" id="fCosto" type="number" min="0" value="{{ p.costo if p and p.costo is not none else '' }}" placeholder="Ej. 100"></label>
     <label>Precio de venta<input name="precio" id="fPrecio" type="number" min="0" required value="{{ p.precio if p else '' }}" placeholder="Ej. 200"></label>
-    <label {% if cfg.BAJO_PEDIDO %}style="display:none"{% endif %}>Piezas compradas<input name="piezas" id="fPiezas" type="number" min="1" required value="{{ p.piezas if p else 1 }}"></label>
+    <label id="campoPiezas" {% if prep %}style="display:none"{% endif %}>Piezas compradas<input name="piezas" id="fPiezas" type="number" min="1" required value="{{ p.piezas if p else 1 }}"></label>
     <label>Precio anterior <small>(para mostrar descuento)</small><input name="precio_antes" type="number" min="0" value="{{ p.precio_antes if p and p.precio_antes else '' }}" placeholder="opcional"></label>
     <label id="campoVendedor">Vendedor (consignación)<input name="vendedor" value="{{ p.vendedor if p else '' }}" placeholder="Nombre y teléfono"></label>
     <div class="calc-margen" id="calcMargen"></div>
@@ -98,20 +99,25 @@
 <script>
 const $=id=>document.getElementById(id), o=$('origen');
 const pesos=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-MX');
+// Lo que se prepara al pedir no lleva piezas contadas; lo de existencia (artículos de fiesta) sí
+const PREP={{ cfg.CATEGORIAS_PREPARACION|list|tojson }}, prep=()=>PREP.includes(document.querySelector('[name=categoria]').value);
 function calc(){
-  const consigna=o.value==='consigna';
+  const consigna=o.value==='consigna', hace=prep();
+  $('campoPiezas').style.display=hace?'none':'';
+  $('lPrecios').textContent=hace?'Precio':'Precio e inventario';
+  $('tCosto').textContent=hace?'Me cuesta hacer cada una':'Pagué por pieza';
   $('campoVendedor').style.display=consigna?'':'none';
   $('campoCosto').style.display=(consigna||$('campoCosto').dataset.oculto)?'none':'';
   const c=parseFloat($('fCosto').value), pr=parseFloat($('fPrecio').value), n=parseInt($('fPiezas').value)||1, out=$('calcMargen');
   if(consigna){out.innerHTML='Consignación: no cuenta como inversión.';return;}
-  if(isNaN(c)||isNaN(pr)){out.innerHTML={{ ("'Captura cuánto te cuesta hacer cada una y el precio para ver tu margen.'" if cfg.BAJO_PEDIDO else "'Captura lo que pagaste y el precio de venta para ver tu margen.'")|safe }};return;}
-  if({{ 'true' if cfg.BAJO_PEDIDO else 'false' }}){const m=pr-c;out.innerHTML=`<span>Ganas por pieza: <b class="${m<0?'neg':''}">${pesos(m)}</b>${c?` (${Math.round(100*m/c)}%)`:''}</span>`;return;}
+  if(isNaN(c)||isNaN(pr)){out.innerHTML=hace?'Captura cuánto te cuesta hacer cada una y el precio para ver tu margen.':'Captura lo que pagaste y el precio de venta para ver tu margen.';return;}
+  if(hace){const m=pr-c;out.innerHTML=`<span>Ganas por pieza: <b class="${m<0?'neg':''}">${pesos(m)}</b>${c?` (${Math.round(100*m/c)}%)`:''}</span>`;return;}
   const m=pr-c, pct=c?Math.round(100*m/c):0;
   out.innerHTML=`<span>Margen por pieza: <b class="${m<0?'neg':''}">${pesos(m)}</b>${c?` (${pct}%)`:''}</span>`+
     `<span>Inviertes: <b>${pesos(c*n)}</b> en ${n} pieza(s)</span>`+
     `<span>Si vendes todas: cobras <b>${pesos(pr*n)}</b> y ganas <b class="${m<0?'neg':''}">${pesos(m*n)}</b></span>`;
 }
-['origen','fCosto','fPrecio','fPiezas'].forEach(i=>$(i).addEventListener('input',calc));calc();
+['origen','fCosto','fPrecio','fPiezas'].forEach(i=>$(i).addEventListener('input',calc));document.querySelector('[name=categoria]').addEventListener('change',calc);calc();
 const fCat=document.querySelector('[name=categoria]'), SUBS={{ SUBCATEGORIAS|tojson }};
 function subcat(){
   const lista=SUBS[fCat.value]||[], sel=$('fSub'), antes=sel.value||sel.dataset.actual||'';

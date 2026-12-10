@@ -25,7 +25,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from . import catalogo, config
-from .db import Pedido, PedidoItem
+from .db import Pedido, PedidoItem, Producto
 from .web import get_db
 
 log = logging.getLogger("tienda.pagos")
@@ -37,8 +37,15 @@ def hoy() -> date:
     return datetime.now(ZoneInfo(config.ZONA_HORARIA)).date()
 
 
-def fecha_minima() -> date:
-    return hoy() + timedelta(days=config.ANTICIPACION_DIAS)
+def fecha_minima(preparacion: bool = True) -> date:
+    """Primer día de entrega: con anticipación si el pedido lleva algo que se prepara."""
+    return hoy() + timedelta(days=config.ANTICIPACION_DIAS if preparacion else config.ANTICIPACION_EXISTENCIA)
+
+
+def _se_prepara():
+    """Renglones que ocupan cupo: los de productos que se preparan (o de productos ya borrados)."""
+    return or_(PedidoItem.producto_id.is_(None), Producto.id.is_(None),
+               Producto.categoria.in_(sorted(config.CATEGORIAS_PREPARACION)))
 
 
 def _cuenta_para_cupo():
@@ -51,7 +58,8 @@ def _cuenta_para_cupo():
 def ocupadas_en(db: Session, fecha: date) -> int:
     return db.scalar(select(func.coalesce(func.sum(PedidoItem.cantidad), 0))
                      .join(Pedido, Pedido.id == PedidoItem.pedido_id)
-                     .where(Pedido.fecha_entrega == fecha, *_cuenta_para_cupo())) or 0
+                     .outerjoin(Producto, Producto.id == PedidoItem.producto_id)
+                     .where(Pedido.fecha_entrega == fecha, _se_prepara(), *_cuenta_para_cupo())) or 0
 
 
 def disponibles_en(db: Session, fecha: date) -> int | None:
@@ -78,20 +86,23 @@ def vencer_pendientes(db: Session) -> int:
 
 
 @router.get("/api/fechas")
-def fechas(dias: int = 45, db=Depends(get_db)):
-    """Calendario para el carrito: fecha mínima y días llenos."""
+def fechas(dias: int = 45, prep: int = 1, db=Depends(get_db)):
+    """Calendario para el carrito: fecha mínima y días llenos. prep=0 si el carrito no lleva nada que se prepare
+    (solo piezas en existencia): entonces no hay cupo que cuidar y la anticipación es la corta."""
     vencer_pendientes(db)
-    inicio = fecha_minima()
+    inicio = fecha_minima(bool(prep))
     llenos = []
-    if config.CUPO_POR_DIA:
+    if config.CUPO_POR_DIA and prep:
         filas = db.execute(select(Pedido.fecha_entrega, func.sum(PedidoItem.cantidad))
                            .join(PedidoItem, PedidoItem.pedido_id == Pedido.id)
-                           .where(Pedido.fecha_entrega >= inicio,
+                           .outerjoin(Producto, Producto.id == PedidoItem.producto_id)
+                           .where(_se_prepara(), Pedido.fecha_entrega >= inicio,
                                   Pedido.fecha_entrega <= inicio + timedelta(days=min(dias, 120)),
                                   *_cuenta_para_cupo())
                            .group_by(Pedido.fecha_entrega)).all()
         llenos = [f.isoformat() for f, n in filas if (n or 0) >= config.CUPO_POR_DIA]
-    return {"minima": inicio.isoformat(), "cupo": config.CUPO_POR_DIA or None, "llenos": llenos}
+    return {"minima": inicio.isoformat(), "cupo": (config.CUPO_POR_DIA or None) if prep else None, "llenos": llenos,
+            "anticipacion": config.ANTICIPACION_DIAS if prep else config.ANTICIPACION_EXISTENCIA}
 
 
 # ---------------------------------------------------------------- Mercado Pago

@@ -16,7 +16,7 @@ instagram = ""
 actualizacion_legal = "24 de noviembre de 2026"
 
 [modulos]
-modo = "bajo_pedido"     # inventario | bajo_pedido
+modo = "bajo_pedido"     # inventario | bajo_pedido: lo normal de las categorías; cada una puede cambiarlo con `preparacion`
 fecha_entrega = true     # el cliente elige la fecha
 login_obligatorio = false
 mercadopago = true       # se activa cuando hay MP_ACCESS_TOKEN en .env
@@ -30,8 +30,9 @@ marketing = true         # Admin → Marketing (publicaciones de Facebook)
 [entrega]
 ciudad = "Cuernavaca y alrededores"
 costo = 0                # 0 = se acuerda por WhatsApp
-anticipacion_dias = 3
-cupo_por_dia = 20        # gelatinas por día
+anticipacion_dias = 3        # gelatinas y todo lo que se prepara al pedir
+anticipacion_existencia = 1  # pedidos solo con artículos en existencia (sin gelatinas)
+cupo_por_dia = 20        # gelatinas por día (los artículos de fiesta no cuentan)
 minutos_para_pagar = 30
 
 [[categorias]]
@@ -62,11 +63,17 @@ adultos = true           # oculta de la portada y pide confirmar mayoría de eda
 [[categorias]]
 clave = "otros"
 nombre = "Otros postres"
+# Artículos para fiesta: piezas en existencia (no se preparan). Se agotan, no ocupan cupo y se entregan antes.
+[[categorias]]
+clave = "articulos"
+nombre = "Artículos para fiesta"
+preparacion = false
+sub = [["globos", "Globos"], ["velas", "Velas"], ["desechables", "Platos, vasos y cubiertos"], ["decoracion", "Decoración"], ["pinatas", "Piñatas"], ["recuerdos", "Recuerdos y bolsitas"]]
 
 [[preguntas]]
 id = "pedidos"
 pregunta = "¿Con cuánta anticipación tengo que pedir?"
-respuesta = "Con al menos 3 días. Elige la fecha en el carrito: si un día ya está lleno, te avisamos para que escojas otro."
+respuesta = "Las gelatinas, con al menos 3 días. Los artículos para fiesta que tenemos en existencia, desde el día siguiente. Elige la fecha en el carrito: si un día ya está lleno de gelatinas, te avisamos para que escojas otro."
 [[preguntas]]
 id = "pagos"
 pregunta = "¿Cómo pago?"

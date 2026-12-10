@@ -66,8 +66,13 @@ class Producto(Base):
         return self.fotos[0].url if self.fotos else None
 
     @property
+    def se_prepara(self) -> bool:
+        """Se hace al pedir (gelatinas): sin piezas contadas; lleva anticipación y ocupa cupo del día."""
+        return config.se_prepara(self.categoria)
+
+    @property
     def disponibles(self) -> int:
-        if config.BAJO_PEDIDO:  # se hace al pedir: no hay piezas contadas (el cupo es por día)
+        if self.se_prepara:  # se hace al pedir: no hay piezas contadas (el cupo es por día)
             return 999
         return max((self.piezas or 0) - (self.vendidas or 0) - (self.apartadas or 0), 0)
 

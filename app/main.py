@@ -279,7 +279,7 @@ async def admin_guardar(request: Request, pid: int, db=Depends(get_db),
     campos = _campos(nombre, categoria, condicion, talla, marca, descripcion, precio, precio_antes,
                      costo, piezas, origen, vendedor, destacado, visible, subcategoria, resumen, detalles)
     comprometidas = (p.vendidas or 0) + (p.apartadas or 0)
-    if not config.BAJO_PEDIDO and campos["piezas"] < comprometidas:
+    if not config.se_prepara(campos["categoria"]) and campos["piezas"] < comprometidas:
         return RedirectResponse(f"/admin/producto/{pid}?error=" + quote(
             f"No puedes dejar {campos['piezas']} piezas: ya hay {comprometidas} vendidas o apartadas."), 303)
     catalogo.actualizar(db, p, **campos)

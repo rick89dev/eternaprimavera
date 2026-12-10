@@ -255,15 +255,15 @@ def crear_pedido(datos: PedidoIn, request: Request, db=Depends(get_db)):
             fecha = _date.fromisoformat(datos.fecha_entrega)
         except ValueError:
             return JSONResponse({"error": "Elige la fecha de entrega.", "campo": "fecha_entrega"}, 400)
-        minima = pagos.fecha_minima()
+        prepara = sum(pedidas[p.id] for p in validos if p.se_prepara)   # piezas que ocupan cupo
+        minima = pagos.fecha_minima(prepara > 0)
         if fecha < minima:
             return JSONResponse({"error": f"La fecha de entrega debe ser a partir del {minima.strftime('%d/%m/%Y')}.",
                                  "campo": "fecha_entrega"}, 400)
         if (fecha - minima).days > 365:
             return JSONResponse({"error": "Elige una fecha dentro del próximo año.", "campo": "fecha_entrega"}, 400)
-        libres = pagos.disponibles_en(db, fecha)
-        piezas = sum(pedidas.values())
-        if libres is not None and piezas > libres:
+        libres = pagos.disponibles_en(db, fecha) if prepara else None
+        if libres is not None and prepara > libres:
             msg = (f"Para esa fecha solo podemos preparar {libres} más. Elige menos piezas u otra fecha."
                    if libres else "Esa fecha ya está llena. Elige otra, por favor.")
             return JSONResponse({"error": msg, "campo": "fecha_entrega"}, 409)
