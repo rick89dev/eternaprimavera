@@ -6,7 +6,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 from sqlalchemy import func, select
 
-from . import config
+from . import claves, config
 from .auth import usuario_actual
 from .config import BASE_DIR, CATEGORIAS, SUBCATEGORIAS
 from .db import Producto, SessionLocal
@@ -95,7 +95,8 @@ templates.env.filters["fecha_larga"] = fecha_larga
 templates.env.filters["fecha_corta"] = fecha_corta
 templates.env.globals.update(ASSET_V=ASSET_V, cfg=config, CATEGORIAS=CATEGORIAS, SUBCATEGORIAS=SUBCATEGORIAS, quote=quote,
                              foto_categoria=foto_categoria, dict=dict,
-                             admin_menu_catalogo=ADMIN_MENU_CATALOGO, admin_menu_extra=ADMIN_MENU_EXTRA)
+                             admin_menu_catalogo=ADMIN_MENU_CATALOGO, admin_menu_extra=ADMIN_MENU_EXTRA,
+                             claves=claves)
 
 
 def get_db():

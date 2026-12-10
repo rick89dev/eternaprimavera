@@ -275,6 +275,10 @@ def crear_pedido(datos: PedidoIn, request: Request, db=Depends(get_db)):
                     municipio=config.ENTREGA_CIUDAD, direccion=datos.direccion.strip()[:250],
                     referencias=datos.referencias.strip()[:250], notas=datos.notas.strip()[:1000],
                     subtotal=subtotal, envio=envio, total=subtotal + envio)
+    from .origen import leer as leer_origen
+    o = leer_origen(request.cookies)  # de dónde llegó el cliente (Admin › Métricas › Ventas por canal)
+    pedido.origen_canal, pedido.origen_fuente = o["canal"][:20], o["fuente"][:80]
+    pedido.origen_medio, pedido.origen_campana = o["medio"][:20], o["campana"][:80]
     for p in validos:
         pedido.items.append(PedidoItem(producto_id=p.id, nombre=p.nombre, sku=p.sku, precio=p.precio,
                                        foto=p.foto or "", talla=p.talla, cantidad=pedidas[p.id]))

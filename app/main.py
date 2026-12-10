@@ -17,7 +17,9 @@ from .web import APP_DIR, edad_confirmada, get_db, o404, render, templates
 app = FastAPI(title=config.NOMBRE, docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key=config.SECRET_KEY, max_age=60 * 60 * 24 * 30,
                    same_site="lax", https_only=config.SECRET_KEY != "cambia-esto-en-produccion")
+from .origen import OrigenVisita  # noqa: E402
 from .ruta_admin import RutaAdmin  # noqa: E402
+app.add_middleware(OrigenVisita)  # recuerda de dónde llegó el visitante (Admin › Métricas › Ventas por canal)
 app.add_middleware(RutaAdmin)  # dentro de GZip: reescribe /admin a la ruta secreta (ADMIN_PATH) antes de comprimir
 app.add_middleware(GZipMiddleware, minimum_size=800)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
@@ -433,11 +435,26 @@ from .cuenta import router as router_cuenta  # noqa: E402
 from .admin_extra import router as router_admin_extra  # noqa: E402
 from .pagos import router as router_pagos  # noqa: E402
 from .configuracion import router as router_configuracion  # noqa: E402
+from .metricas import router as router_metricas, router_agente as router_metricas_agente  # noqa: E402
+from .web import ADMIN_MENU_EXTRA  # noqa: E402
 
 app.include_router(router_cuenta)
 app.include_router(router_admin_extra)
 app.include_router(router_pagos)
 app.include_router(router_configuracion)
+app.include_router(router_metricas)
+app.include_router(router_metricas_agente)
+ADMIN_MENU_EXTRA.append(("/admin/metricas", "Métricas", "metricas"))
+
+
+@app.on_event("startup")
+async def _bucles_medicion():
+    # Un solo worker por tienda (tienda@.service): foto diaria de Clarity y menciones en IA cada lunes.
+    import asyncio
+    from .clarity import bucle_diario
+    from .geo import bucle_semanal
+    app.state.clarity = asyncio.create_task(bucle_diario())
+    app.state.geo = asyncio.create_task(bucle_semanal())
 
 if config.MARKETING:
     from .marketing import router as router_marketing  # noqa: E402

@@ -77,7 +77,7 @@ def _secreto(db, clave: str, servidor: str) -> dict:
 # ---------------------------------------------------------------- datos de cada sección
 def _ctx(seccion: str, request: Request, db) -> dict:
     if seccion == "whatsapp":
-        return dict(whatsapp=claves.whatsapp(), whatsapp_toml=config.WHATSAPP)
+        return dict(whatsapp=claves.whatsapp(), whatsapp_toml=claves.WHATSAPP_SERVIDOR)
     if seccion == "openai":
         return dict(openai=_secreto(db, "openai_clave", claves.OPENAI_SERVIDOR),
                     ia_modelo=_ajuste(db, "ia_modelo") or config.IA_MODELO)

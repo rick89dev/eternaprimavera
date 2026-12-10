@@ -17,10 +17,12 @@
 <meta property="og:image" content="{% block og_imagen %}{{ request.base_url }}static/img/compartir.jpg{% endblock %}">
 <link rel="preload" href="/static/fonts/TitilliumWeb-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/TitilliumWeb-Bold.woff2" as="font" type="font/woff2" crossorigin>
+{% include "_medicion.html" %}
 {% block head %}{% endblock %}
 <link rel="stylesheet" href="/static/rb.css?v={{ ASSET_V.css }}">
 </head>
 <body>
+{% if claves.gtm_id() and not (usuario and usuario.es_admin) and request.url.hostname not in ('localhost', '127.0.0.1') %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ claves.gtm_id() }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>{% endif %}
 <header class="hd" id="hd">
   <div class="hd-in">
     <div class="hd-left">

@@ -1,0 +1,46 @@
+{#- Medición de la tienda (Admin › Configuración): Google Analytics 4, Tag Manager, Pixel de Meta y Microsoft Clarity.
+    Copiado de ReyBasar. No se cuenta a quien entra como administrador. En localhost no se manda nada: los eventos
+    salen en la consola del navegador. rbEvento() manda cada evento a GA4 (gtag), al Pixel, a Clarity y al dataLayer de GTM. -#}
+{% set ga_local = request.url.hostname in ('localhost', '127.0.0.1') %}
+{% set medir = ga_local or not (usuario and usuario.es_admin) %}
+{% set ga = claves.ga_id() if medir else '' %}{% set gtm = claves.gtm_id() if medir else '' %}
+{% set px = claves.pixel_id() if medir else '' %}{% set cl = claves.clarity_id() if medir else '' %}
+{% if claves.verificacion() and request.url.path == '/' %}<meta name="google-site-verification" content="{{ claves.verificacion() }}">{% endif %}
+{#- Tag Manager, Clarity y el Pixel se descargan 2.5 s después de que carga la página (o en cuanto la persona toca,
+    teclea o desliza): así no frenan la primera carga. Sus colas guardan los eventos mientras tanto. -#}
+{% if (gtm or px or cl) and not ga_local %}<script>
+(function(){var lista=[],listo=0;
+function poner(s){var t=document.createElement("script");t.async=1;t.src=s;document.head.appendChild(t)}
+function ir(){if(listo)return;listo=1;lista.forEach(poner)}
+window.rbDespues=function(s){listo?poner(s):lista.push(s)};
+addEventListener("load",function(){setTimeout(ir,2500)});
+["pointerdown","keydown","scroll","touchstart"].forEach(function(e){addEventListener(e,ir,{once:true,passive:true})});})();
+</script>{% endif %}
+{% if cl %}<script>{% if ga_local %}function clarity(){console.log("[Clarity, prueba]", ...arguments)}
+{% else %}window.clarity=window.clarity||function(){(clarity.q=clarity.q||[]).push(arguments)};rbDespues("https://www.clarity.ms/tag/{{ cl }}");{% endif %}</script>{% endif %}
+<script>
+window.RB_WA = {{ 'true' if medir else 'false' }};
+{% if ga or gtm or px or cl %}window.dataLayer = window.dataLayer || [];
+{% if ga_local %}function gtag(){console.log("[Google Analytics, prueba]", ...arguments)}{% else %}function gtag(){dataLayer.push(arguments)}{% endif %}
+{% if ga %}gtag("js", new Date()); gtag("config", "{{ ga }}");{% endif %}
+{% if px %}{% if ga_local %}function fbq(){console.log("[Pixel de Meta, prueba]", ...arguments)}
+{% else %}!function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}(window);rbDespues('https://connect.facebook.net/en_US/fbevents.js');
+{% endif %}fbq("init", "{{ px }}"); fbq("track", "PageView");
+const RB_FB = {view_item: "ViewContent", add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", purchase: "Purchase"};
+{% endif %}function rbEvento(e, d) {
+  {% if ga %}gtag("event", e, d);{% endif %}
+  {% if px %}if (RB_FB[e] && d.items) {
+    const fb = {content_type: "product", content_ids: d.items.map(i => i.item_id), currency: d.currency || "MXN", value: d.value,
+      contents: d.items.map(i => ({id: i.item_id, quantity: i.quantity || 1})), num_items: d.items.reduce((s, i) => s + (i.quantity || 1), 0)};
+    if (d.transaction_id) fbq("track", RB_FB[e], fb, {eventID: d.transaction_id}); else fbq("track", RB_FB[e], fb);
+  }
+  if (e === "generate_lead" && d.ubicacion !== "pedido")  // escribir después de pedir no es un cliente nuevo
+    fbq("track", "Contact", d.item_id ? {content_type: "product", content_ids: [d.item_id], value: d.value, currency: "MXN"} : {});{% endif %}
+  {% if cl %}clarity("event", e);{% endif %}
+  {% if gtm %}dataLayer.push({ecommerce: null});
+  dataLayer.push(d.items ? {event: e, ecommerce: d} : Object.assign({event: e}, d));
+  {% if ga_local %}console.log("[Tag Manager, prueba]", e, d);{% endif %}{% endif %}
+}{% endif %}
+</script>
+{% if not ga_local %}{% if ga %}<script async src="https://www.googletagmanager.com/gtag/js?id={{ ga }}"></script>{% endif %}
+{% if gtm %}<script>dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});rbDespues('https://www.googletagmanager.com/gtm.js?id={{ gtm }}');</script>{% endif %}{% endif %}

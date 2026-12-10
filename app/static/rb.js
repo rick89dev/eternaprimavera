@@ -8,6 +8,9 @@ const RB = (() => {
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } };
   const guardar = c => { try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch {} contador(); };
   const cant = x => Math.max(1, +x.cantidad || 1);
+  // Google Analytics, Pixel, Clarity y Tag Manager (si la tienda los tiene; ver rbEvento en _medicion.html)
+  const ga = (evento, datos) => { if (window.rbEvento) rbEvento(evento, datos); };
+  const gaItem = (p, n) => ({ item_id: p.sku, item_name: p.nombre, price: +p.precio, quantity: n });
   function contador() {
     const n = leer().reduce((s, x) => s + cant(x), 0), el = $("#cartN");
     if (el) { el.textContent = n; el.hidden = !n; }
@@ -78,6 +81,7 @@ const RB = (() => {
       if (i >= 0) c[i].cantidad = Math.min(cant(c[i]) + quiero, max), c[i].max = max;
       else c.push({ ...b.dataset, cantidad: Math.min(quiero, max), max });
       guardar(c); pintar();
+      ga("add_to_cart", { currency: "MXN", value: +b.dataset.precio * quiero, items: [gaItem(b.dataset, quiero)] });
       if (inp) { inp.value = 1; if (+enCarrito() >= max) inp.disabled = true; }
     };
     if (inp && +enCarrito() >= max) inp.disabled = true;
@@ -123,6 +127,8 @@ const RB = (() => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(f));
       const btn = $("#cEnviar"); btn.disabled = true; btn.textContent = j0(btn);
+      const l = leer();
+      ga("begin_checkout", { currency: "MXN", value: l.reduce((s, p) => s + p.precio * cant(p), 0), items: l.map(p => gaItem(p, cant(p))) });
       try {
         const r = await fetch("/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...d, items: leer().map(p => ({ id: +p.id, cantidad: cant(p) })) }) });
@@ -177,6 +183,23 @@ const RB = (() => {
     };
   }
 
-  document.addEventListener("DOMContentLoaded", () => { contador(); hero(); banners(); galeria(); agregar(); });
+  // Clics a WhatsApp: muchos clientes preguntan antes de pedir. Va a GA4 (generate_lead), al Pixel (Contact), a Clarity
+  // y a la tienda (Admin › Métricas). Ubicación: data-wa en el enlace, o se deduce. "wa.me/?text" es compartir, no cuenta.
+  function whatsapp() {
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href*="wa.me/"]');
+      if (!a || !/wa\.me\/\d/.test(a.href)) return;
+      const u = a.dataset.wa || (a.closest("footer") ? "pie" : "sitio");
+      const d = { metodo: "whatsapp", ubicacion: u, pagina: location.pathname };
+      if (a.dataset.sku) { d.item_id = a.dataset.sku; d.item_name = a.dataset.nombre || ""; d.value = +a.dataset.precio || 0; d.currency = "MXN"; }
+      ga("generate_lead", d);
+      if (window.RB_WA) {
+        const cuerpo = JSON.stringify({ u, id: a.dataset.id || "", ruta: location.pathname });
+        try { navigator.sendBeacon("/e/wa", new Blob([cuerpo], { type: "application/json" })); } catch {}
+      }
+    }, true);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => { contador(); hero(); banners(); galeria(); agregar(); whatsapp(); });
   return { pintarCarrito, vender };
 })();

@@ -14,6 +14,7 @@ OPENAI_SERVIDOR = config.OPENAI_API_KEY      # la del .env, como respaldo
 FB_PAGE_ID_SERVIDOR = config.FB_PAGE_ID
 FB_PAGE_TOKEN_SERVIDOR = config.FB_PAGE_TOKEN
 IA_MODELO_SERVIDOR = config.IA_MODELO
+WHATSAPP_SERVIDOR = config.WHATSAPP
 
 
 def _leer(clave: str, defecto: str) -> str:
@@ -50,6 +51,7 @@ def aplicar() -> None:
     config.IA_MODELO = _leer("ia_modelo", IA_MODELO_SERVIDOR) or IA_MODELO_SERVIDOR
     config.FB_PAGE_ID = _leer("fb_pagina_id", FB_PAGE_ID_SERVIDOR)
     config.FB_PAGE_TOKEN = _leer("fb_page_token", FB_PAGE_TOKEN_SERVIDOR)
+    config.WHATSAPP = whatsapp()   # botones de WhatsApp de la tienda (cfg.WHATSAPP en las plantillas)
 
 
 aplicar_openai = aplicar   # nombre que usan los módulos copiados de ReyBasar
@@ -81,4 +83,4 @@ def pixel_id() -> str:
 
 def whatsapp() -> str:
     """Número de WhatsApp de la tienda (52 + 10 dígitos): el de Configuración o el de tienda.toml."""
-    return _leer("whatsapp", config.WHATSAPP)
+    return _leer("whatsapp", WHATSAPP_SERVIDOR)

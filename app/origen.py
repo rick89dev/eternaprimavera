@@ -1,7 +1,7 @@
 """De dónde llegó cada cliente (Facebook, Instagram, TikTok, Google, WhatsApp...).
 
 Admin → Métricas (dic 2026): para ver las ventas por canal, la tienda recuerda en una cookie
-(rb_origen, 30 días) por dónde llegó el visitante la última vez que vino de un lugar conocido,
+(tienda_origen, 30 días) por dónde llegó el visitante la última vez que vino de un lugar conocido,
 y al hacer el pedido lo guarda en el pedido (Pedido.origen_*).
 
 Cómo se decide, en este orden:
@@ -18,7 +18,7 @@ import re
 import time
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
-COOKIE = "rb_origen"
+COOKIE = "tienda_origen"
 DURACION = 60 * 60 * 24 * 30
 
 CANALES = {  # clave → nombre que se ve en el admin
@@ -122,7 +122,7 @@ def leer(cookies: dict) -> dict:
 class OrigenVisita:
     """Middleware: si la visita trae utm, un clic de anuncio o viene de otro sitio, actualiza la cookie."""
 
-    OMITIR = ("/static", "/media", "/admin", "/api", "/vendedor", "/favicon", "/robots.txt", "/sitemap")
+    OMITIR = ("/static", "/media", "/tienda/", "/admin", "/api", "/e/", "/favicon", "/robots.txt", "/sitemap")
 
     def __init__(self, app):
         self.app = app

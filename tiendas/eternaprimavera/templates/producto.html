@@ -40,7 +40,7 @@
         <p class="ep-nota">📅 Eliges la fecha de entrega en el siguiente paso{% if cfg.ANTICIPACION_DIAS %} (mínimo {{ cfg.ANTICIPACION_DIAS }} días){% endif %}.{% if cfg.PAGO_EN_LINEA %}<br>🔒 Pago seguro con Mercado Pago.{% endif %}</p>
       </div>
       {% if cfg.WHATSAPP %}
-      <a class="ep-preguntar" target="_blank" rel="noopener" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', quiero preguntar por ' ~ p.nombre ~ ' (' ~ p.sku ~ ')') }}">💬 Preguntar por WhatsApp</a>
+      <a class="ep-preguntar" data-wa="producto" data-id="{{ p.id }}" data-sku="{{ p.sku }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio }}" target="_blank" rel="noopener" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', quiero preguntar por ' ~ p.nombre ~ ' (' ~ p.sku ~ ')') }}">💬 Preguntar por WhatsApp</a>
       {% endif %}
     </div>
   </div>
@@ -73,6 +73,7 @@
 {% endblock %}
 {% block scripts %}
 <script>
+window.rbEvento && rbEvento("view_item", {currency: "MXN", value: {{ p.precio }}, items: [{item_id: {{ p.sku|tojson }}, item_name: {{ p.nombre|tojson }}, price: {{ p.precio }}, quantity: 1}]});
 (() => {
   const precio = {{ p.precio }}, max = {{ [p.disponibles, 200]|min }};
   const q = document.getElementById("cantidad"), btn = document.getElementById("agregar");

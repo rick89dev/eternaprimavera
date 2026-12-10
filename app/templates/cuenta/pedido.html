@@ -7,7 +7,7 @@
   <div class="pedido-ok">
     <h1>🎉 ¡Pedido pagado y apartado! <small>{{ p.folio }}</small></h1>
     <p>Recibimos tu pago{% if p.fecha_entrega %} y tu fecha quedó apartada{% endif %}. Te escribiremos por WhatsApp para confirmar los detalles. Si quieres adelantarte, mándanos tu pedido:</p>
-    <a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
+    <a href="{{ wa }}" target="_blank" rel="noopener" data-wa="pedido" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
   </div>
   {% elif p.estado == 'cancelado' %}
   <div class="pedido-ok pedido-mal">
@@ -31,7 +31,7 @@
   <div class="pedido-ok">
     <h1>¡Pedido recibido! <small>{{ p.folio }}</small></h1>
     <p>Apartamos tu pedido. Para confirmarlo y acordar la entrega y el pago, mándanos tu pedido por WhatsApp:</p>
-    <a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
+    <a href="{{ wa }}" target="_blank" rel="noopener" data-wa="pedido" class="btn-wa">ENVIAR PEDIDO POR WHATSAPP</a>
   </div>
   {% endif %}
   <p class="pedido-enlace"><small>Guarda este enlace para consultar tu pedido: <a class="subraya" href="/pedido/{{ p.token }}">{{ cfg.SITE_URL }}/pedido/{{ p.token[:6] }}…</a></small></p>
@@ -53,8 +53,16 @@
       <h3>Entrega</h3>
       {% if p.fecha_entrega %}<p class="pedido-fecha">📅 <b>{{ p.fecha_entrega|fecha_larga }}</b></p>{% endif %}
       <small>{{ p.nombre }} · {{ p.telefono }}<br>{{ p.municipio }}{% if p.direccion %} · punto preferido: {{ p.direccion }}{% endif %}<br>El lugar y la hora se acuerdan por WhatsApp.</small>
-      {% if not nuevo %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn-wa ancho">ESCRIBIR POR WHATSAPP</a>{% endif %}
+      {% if not nuevo %}<a href="{{ wa }}" target="_blank" rel="noopener" data-wa="pedido" class="btn-wa ancho">ESCRIBIR POR WHATSAPP</a>{% endif %}
     </aside>
   </div>
 </section>
+{% endblock %}
+{% block scripts %}
+{% if nuevo and p.estado != 'cancelado' and not (p.pago_estado in ('pendiente', 'rechazado') and cfg.PAGO_EN_LINEA) %}
+<script>
+window.rbEvento && rbEvento("purchase", {transaction_id: {{ p.folio|tojson }}, currency: "MXN", value: {{ p.total }}, shipping: {{ p.envio or 0 }},
+  items: [{% for i in p.items %}{item_id: {{ i.sku|tojson }}, item_name: {{ i.nombre|tojson }}, price: {{ i.precio }}, quantity: {{ i.cantidad }}}{{ "," if not loop.last }}{% endfor %}]});
+</script>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,317 @@
+{% extends "admin/base.html" %}
+{% macro cambio(x, inverso=false) -%}
+{%- if x is not none -%}<em class="mt-cambio {{ 'sube' if x > 0 else ('baja' if x < 0) }}">{{ '▲' if x > 0 else ('▼' if x < 0 else '=') }} {{ x|abs }}%</em>{%- endif -%}
+{%- endmacro %}
+{% macro num(v) %}{{ '{:,}'.format(v) if v is not none else '—' }}{% endmacro %}
+{% block contenido %}
+<style>
+.mt-lema{font-style:italic;color:#6b625b;margin:2px 0 0}
+.mt-per{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mt-per a{padding:7px 12px;border:1px solid #adadad;background:#fff;color:#41362f;text-decoration:none;font-size:14px}
+.mt-per a.activo{background:#514943;color:#fff;border-color:#514943}
+.mt-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin:0 0 20px}
+.mt-tarjetas .fz-tarjeta{display:flex;flex-direction:column;gap:4px;background:#fff}
+.mt-cambio{font-style:normal;font-size:13px;font-weight:600;color:#666}
+.mt-cambio.sube{color:#4d7a12}.mt-cambio.baja{color:#c02b27}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.mt-grid>.res-bloque{margin:0}
+.res-bloque{padding:16px 18px;margin:0 0 20px}
+.mt-embudo{list-style:none;padding:0;margin:10px 0 0}
+.mt-embudo li{margin:0 0 10px}
+.mt-embudo .mt-fila{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.mt-barra{height:22px;background:#f1ece6;margin-top:4px}
+.mt-barra i{display:block;height:100%;background:var(--mg-naranja);min-width:2px}
+.mt-barra i.lleno{background:#c02b27}
+.mt-pasa{font-size:12px;color:#6b625b;margin:3px 0 0 8px}
+.mt-tabla{width:100%;border-collapse:collapse;font-size:14px}
+.mt-tabla th,.mt-tabla td{padding:7px 8px;border-bottom:1px solid #e3e3e3;text-align:left;vertical-align:top}
+.mt-tabla th{background:#514943;color:#fff;font-weight:600}
+.mt-tabla td.n,.mt-tabla th.n{text-align:right;white-space:nowrap}
+.mt-mini{display:inline-block;height:8px;background:var(--mg-naranja);vertical-align:middle;margin-right:6px}
+.mt-obs li{margin:0 0 6px}
+.mt-medicion h2 small{font-size:13px;font-weight:600;margin-left:6px}
+.mt-mal{color:#c02b27}.mt-bien{color:#4d7a12}
+.mt-med-item{margin:8px 0}
+.mt-falta{background:#fffbbb;color:#41362f;border-left:4px solid #e2b007;padding:10px 14px}
+.mt-medicion details{margin-top:10px}
+.mt-medicion summary{cursor:pointer;font-weight:600}
+.mt-med-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mt-med-cab h2{margin:0}
+.mt-nota{font-size:13px;color:#6b625b;margin:10px 0 0}
+.mt-url{display:flex;gap:6px}.mt-url input{flex:1;min-width:0;font-family:monospace;font-size:13px}
+.mt-scroll{overflow-x:auto}
+</style>
+{% set ga = r.google_analytics %}
+{% set t = r.tienda %}
+{% set sc = r.search_console %}
+{% set redes = r.redes %}
+{% set meta = r.meta %}
+{% set wa = r.whatsapp %}
+{% set cl = r.clarity %}
+{% set ia = r.ia %}
+{% set mi = r.menciones_ia %}
+<div class="res-cab">
+  <h1>Métricas</h1>
+  <p class="mt-lema">{{ r.lema }}</p>
+  <div class="res-acciones" style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+    <div class="mt-per">{% for d in periodos %}<a href="?dias={{ d }}" class="{{ 'activo' if d == dias }}">Últimos {{ d }} días</a>{% endfor %}</div>
+    <form method="post" action="/admin/metricas/actualizar" style="margin:0"><button class="mini">Actualizar datos de Google</button></form>
+  </div>
+  <small>{{ r.periodo.desde }} a {{ r.periodo.hasta }}, comparado con {{ r.periodo_anterior.desde }} a {{ r.periodo_anterior.hasta }}</small>
+</div>
+{% if ok == 'menciones' %}<p class="ok">Revisión de menciones en curso: tarda unos minutos. Recarga la página después ✓</p>{% elif ok == 'google' %}<p class="ok">Marcas de Google guardadas ✓</p>{% elif ok == 'actualizado' %}<p class="ok">Datos de Google actualizados ✓</p>{% elif ok == 'diagnostico' %}<p class="ok">Diagnóstico listo: revisé cada servicio en este momento ✓</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if medicion %}{% set mal = medicion|selectattr('estado', 'equalto', 'corregir')|list %}{% set falta = medicion|selectattr('estado', 'equalto', 'falta')|list %}{% set bien = medicion|selectattr('estado', 'equalto', 'ok')|list %}
+<section class="res-bloque mt-medicion" id="medicion">
+  <div class="mt-med-cab">
+    <h2>¿Estamos midiendo bien? {% if mal or falta %}<small class="mt-mal">{{ (mal + falta)|length }} por resolver</small>{% else %}<small class="mt-bien">todo funcionando ✓</small>{% endif %}</h2>
+    <form method="post" action="/admin/metricas/diagnosticar" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='REVISANDO…'">
+      <input type="hidden" name="dias" value="{{ dias }}"><button class="btn-negro">DIAGNOSTICAR AHORA</button></form>
+  </div>
+  {% for m in mal %}<p class="error mt-med-item"><b>Corrige {{ m.nombre }}:</b> {{ m.detalle }}{% if m.enlace %} <a href="{{ m.enlace }}">Ir a configurar ›</a>{% endif %}</p>{% endfor %}
+  {% for m in falta %}<p class="mt-falta mt-med-item"><b>Te falta configurar {{ m.nombre }}:</b> {{ m.detalle }}{% if m.enlace %} <a href="{{ m.enlace }}">Ir a configurar ›</a>{% endif %}</p>{% endfor %}
+  {% if bien %}<details {{ 'open' if not (mal or falta) }}><summary>Funcionando ({{ bien|length }})</summary>
+    <ul class="mt-obs">{% for m in bien %}<li><b class="mt-bien">✓ {{ m.nombre }}</b>: {{ m.detalle }}</li>{% endfor %}</ul></details>{% endif %}
+  <p class="mt-nota">Se revisa al abrir esta página (cada 10 minutos) o al momento con «Diagnosticar ahora». Tus visitas y clics con la sesión del admin abierta no se cuentan.</p>
+</section>{% endif %}
+{% for a in r.avisos %}<p class="ad-ayuda">{{ a }} {% if not ga %}<a href="/admin/configuracion/google-analytics">Conectar</a>{% endif %}</p>{% endfor %}
+
+<section class="mt-tarjetas">
+  <div class="fz-tarjeta"><small>Ventas</small><b>{{ t.ventas.actual|pesos or '$0' }}</b>{{ cambio(t.ventas.cambio_pct) }}<span>antes {{ t.ventas.anterior|pesos or '$0' }}</span></div>
+  <div class="fz-tarjeta"><small>Pedidos en línea</small><b>{{ t.pedidos.actual }}</b>{{ cambio(t.pedidos.cambio_pct) }}<span>antes {{ t.pedidos.anterior }}</span></div>
+  <div class="fz-tarjeta"><small>Ticket promedio</small><b>{{ t.ticket_promedio.actual|pesos or '$0' }}</b>{{ cambio(t.ticket_promedio.cambio_pct) }}<span>por pedido en línea</span></div>
+  <div class="fz-tarjeta"><small>Contactos por WhatsApp</small><b>{{ num(wa.contactos.actual) }}</b>{{ cambio(wa.contactos.cambio_pct) }}<span>{% if wa.tasa_contacto is not none %}{{ wa.tasa_contacto }}% de los visitantes{% else %}antes {{ wa.contactos.anterior }}{% endif %}</span></div>
+  <div class="fz-tarjeta"><small>Piezas vendidas</small><b>{{ t.piezas_vendidas.actual }}</b>{{ cambio(t.piezas_vendidas.cambio_pct) }}<span>antes {{ t.piezas_vendidas.anterior }}</span></div>
+  {% if ga %}
+  <div class="fz-tarjeta"><small>Visitantes</small><b>{{ num(ga.visitantes.actual) }}</b>{{ cambio(ga.visitantes.cambio_pct) }}<span>{{ num(ga.usuarios_nuevos.actual) }} nuevos</span></div>
+  <div class="fz-tarjeta"><small>Tasa de conversión</small><b>{{ ga.tasa_conversion.actual if ga.tasa_conversion.actual is not none else '—' }}%</b>{{ cambio(ga.tasa_conversion.cambio_pct) }}<span>de cada 100 visitantes, cuántos compran</span></div>
+  {% endif %}
+  {% if redes %}
+  <div class="fz-tarjeta"><small>Seguidores en redes</small><b>{{ num(redes.seguidores_totales) }}</b><span>{% if redes.facebook %}Facebook {{ num(redes.facebook.seguidores) }}{% endif %}{% if redes.instagram %} · Instagram {{ num(redes.instagram.seguidores) }}{% endif %}</span></div>
+  <div class="fz-tarjeta"><small>Vistas en redes</small><b>{{ num(redes.vistas_totales.actual) }}</b>{{ cambio(redes.vistas_totales.cambio_pct) }}<span>Facebook + Instagram</span></div>
+  {% endif %}
+  <div class="fz-tarjeta"><small>Visitas desde IA</small><b>{{ num(ia.visitas.actual) if ia.con_google_analytics else '—' }}</b>{{ cambio(ia.visitas.cambio_pct) }}<span>ChatGPT, Gemini, Perplexity…{% if ia.porcentaje_de_visitas is not none %} · {{ ia.porcentaje_de_visitas }}% del total{% endif %}</span></div>
+  {% if sc %}
+  <div class="fz-tarjeta"><small>Clics desde Google</small><b>{{ num(sc.clics.actual) }}</b>{{ cambio(sc.clics.cambio_pct) }}<span>saliste {{ num(sc.impresiones.actual) }} veces en resultados</span></div>
+  {% endif %}
+</section>
+
+{% if r.observaciones %}
+<section class="res-bloque">
+  <h2>Lo que dicen los números</h2>
+  <ul class="mt-obs">{% for o in r.observaciones %}<li>{{ o }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<div class="mt-grid">
+{% if ga %}
+<section class="res-bloque">
+  <h2>Embudo de compra</h2>
+  <p class="ad-ayuda" style="margin:6px 0 0">Cuántas personas llegan a cada paso. Donde la barra cae más es donde se pierde la gente.</p>
+  {% if redes or sc %}<p style="margin:10px 0 0;font-size:14px">Antes de llegar a la tienda: {% if redes %}<b>{{ num(redes.vistas_totales.actual) }}</b> vistas en redes{% endif %}{% if redes and sc %} y {% endif %}{% if sc %}<b>{{ num(sc.impresiones.actual) }}</b> veces en resultados de Google{% endif %}.</p>{% endif %}
+  {% set tope = ga.embudo[0].personas or 1 %}
+  <ol class="mt-embudo">{% for p in ga.embudo %}
+    <li><div class="mt-fila"><span>{{ p.paso }}</span><span><b>{{ num(p.personas) }}</b> {{ cambio(p.cambio_pct) }}</span></div>
+      <div class="mt-barra"><i style="width:{{ [100 * p.personas / tope, 100]|min }}%"></i></div>
+      {% if p.pasa_pct is defined and p.pasa_pct is not none %}<div class="mt-pasa">↓ pasa el {{ p.pasa_pct }}%</div>{% endif %}</li>
+  {% endfor %}</ol>
+  <p style="margin:6px 0 0;font-size:14px">Por fuera del carrito: <b>{{ num(wa.contactos.actual) }}</b> personas abrieron WhatsApp para preguntar o comprar{% if wa.tasa_contacto is not none %} ({{ wa.tasa_contacto }}% de los visitantes){% endif %}.</p>
+</section>
+{% endif %}
+
+<section class="res-bloque">
+  <h2>Contactos por WhatsApp</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Clics en los botones de WhatsApp de la tienda (no cuenta al personal). Muchas ventas se cierran por chat, así que esta es tu otra conversión. </p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Dónde hicieron clic</th><th class="n">Clics</th></tr></thead><tbody>
+  {% for u in wa.por_ubicacion %}<tr><td>{{ u.nombre }}</td><td class="n">{{ u.clics }}</td></tr>
+  {% else %}<tr><td colspan="2">Todavía no hay clics registrados.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if wa.por_canal %}<p style="margin:10px 0 0"><small>Llegaron por: {% for c in wa.por_canal %}{{ c.nombre }} {{ c.clics }} ({{ c.porcentaje }}%){{ ', ' if not loop.last }}{% endfor %}</small></p>{% endif %}
+  {% if wa.productos_mas_preguntados %}
+  <h3 style="margin:14px 0 6px;font-size:15px">Productos más preguntados</h3>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Producto</th><th class="n">Clics</th></tr></thead><tbody>
+  {% for x in wa.productos_mas_preguntados %}<tr><td><small>{{ x.sku }}</small> {{ x.nombre }}</td><td class="n">{{ x.clics }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+</section>
+
+<section class="res-bloque" id="ia">
+  <h2>Visitas desde IA</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Gente que le preguntó algo a ChatGPT, Gemini, Perplexity, Copilot o Claude y entró a la tienda desde la respuesta. Si este número crece, las IA te están recomendando. </p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Asistente</th><th class="n">Visitas</th><th class="n">Pedidos</th><th class="n">Ventas</th><th class="n">WhatsApp</th></tr></thead><tbody>
+  {% for x in ia.por_asistente %}<tr><td>{{ x.ia }}</td><td class="n">{{ x.visitas if ia.con_google_analytics else '—' }}</td><td class="n">{{ x.pedidos }}</td><td class="n">{{ x.ventas|pesos or '$0' }}</td><td class="n">{{ x.whatsapp }}</td></tr>
+  {% else %}<tr><td colspan="5">Todavía no llegan visitas desde asistentes de IA.</td></tr>{% endfor %}
+  {% if ia.por_asistente|length > 1 %}<tr><td><b>Total</b></td><td class="n"><b>{{ ia.visitas.actual if ia.con_google_analytics else '—' }}</b></td><td class="n"><b>{{ ia.pedidos.actual }}</b></td><td class="n"><b>{{ ia.ventas.actual|pesos or '$0' }}</b></td><td class="n"><b>{{ ia.whatsapp.actual }}</b></td></tr>{% endif %}
+  </tbody></table></div>
+</section>
+
+{% set ent = r.entregas %}
+{% if ent %}
+<section class="res-bloque" id="entregas">
+  <h2>Entregas de los próximos días</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Piezas que hay que preparar cada día{% if ent.cupo_por_dia %} contra tu cupo de <b>{{ ent.cupo_por_dia }}</b> por día{% endif %}. Solo cuentan los productos que requieren preparación.</p>
+  <ol class="mt-embudo">{% for x in ent.dias %}
+    <li><div class="mt-fila"><span>{{ x.fecha }}</span><span><b>{{ x.piezas }}</b>{% if x.cupo %} / {{ x.cupo }}{% endif %} · {{ x.pedidos }} pedido{{ 's' if x.pedidos != 1 }}</span></div>
+      {% if x.cupo %}<div class="mt-barra"><i class="{{ 'lleno' if x.piezas >= x.cupo }}" style="width:{{ [x.ocupado_pct or 0, 100]|min }}%"></i></div>{% endif %}</li>
+  {% endfor %}</ol>
+</section>
+{% endif %}
+
+<section class="res-bloque">
+  <h2>Ventas por categoría</h2>
+  {% set topc = (t.ventas_por_categoria|map(attribute='ventas')|max) if t.ventas_por_categoria else 0 %}
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Categoría</th><th class="n">Ventas</th><th class="n">%</th><th class="n">Piezas</th></tr></thead><tbody>
+  {% for c in t.ventas_por_categoria %}<tr><td>{% if topc > 0 %}<i class="mt-mini" style="width:{{ (60 * c.ventas / topc)|round|int }}px"></i>{% endif %}{{ c.nombre }}</td><td class="n">{{ c.ventas|pesos or '$0' }}</td><td class="n">{{ c.porcentaje if c.porcentaje is not none else '—' }}</td><td class="n">{{ c.piezas }}</td></tr>
+  {% else %}<tr><td colspan="4">Sin ventas en el periodo.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="res-bloque">
+  <h2>Ventas por canal</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Por dónde llegó el cliente que compró. Se empezó a medir en diciembre de 2026: los pedidos anteriores salen como «sin dato».</p>
+  {% set tope = (t.ventas_por_canal|map(attribute='ventas')|max) if t.ventas_por_canal else 0 %}
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Canal</th><th class="n">Ventas</th><th class="n">%</th><th class="n">Pedidos</th></tr></thead><tbody>
+  {% for c in t.ventas_por_canal %}<tr><td>{% if tope > 0 %}<i class="mt-mini" style="width:{{ (60 * c.ventas / tope)|round|int }}px"></i>{% endif %}{{ c.nombre }}</td><td class="n">{{ c.ventas|pesos or '$0' }}</td><td class="n">{{ c.porcentaje if c.porcentaje is not none else '—' }}</td><td class="n">{{ c.pedidos }}</td></tr>
+  {% else %}<tr><td colspan="4">Sin ventas en el periodo.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+{% if ga %}
+<section class="res-bloque">
+  <h2>Visitas por canal</h2>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Canal</th><th class="n">Visitas</th><th class="n">%</th><th class="n">Compras</th></tr></thead><tbody>
+  {% for c in ga.trafico_por_canal %}<tr><td>{{ c.canal }}</td><td class="n">{{ num(c.sesiones) }}</td><td class="n">{{ c.porcentaje }}</td><td class="n">{{ c.compras }}</td></tr>
+  {% else %}<tr><td colspan="4">Sin visitas registradas.</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if ga.fuentes %}<p style="margin:10px 0 0"><small>Principales fuentes: {% for f in ga.fuentes %}{{ f.fuente }} / {{ f.medio }} ({{ f.sesiones }}){{ ', ' if not loop.last }}{% endfor %}</small></p>{% endif %}
+</section>
+{% endif %}
+
+<section class="res-bloque">
+  <h2>Más vendidos</h2>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Producto</th><th class="n">Piezas</th><th class="n">Ventas</th></tr></thead><tbody>
+  {% for p in t.mas_vendidos %}<tr><td><small>{{ p.sku }}</small> {{ p.nombre }}</td><td class="n">{{ p.piezas }}</td><td class="n">{{ p.ventas|pesos }}</td></tr>
+  {% else %}<tr><td colspan="3">Sin ventas en el periodo.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+{% if ga %}
+<section class="res-bloque">
+  <h2>Más vistos</h2>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Producto</th><th class="n">Vistas</th><th class="n">Al carrito</th><th class="n">Comprados</th></tr></thead><tbody>
+  {% for p in ga.productos_mas_vistos %}<tr><td><small>{{ p.sku }}</small> {{ p.nombre }}</td><td class="n">{{ p.vistas }}</td><td class="n">{{ p.al_carrito }}</td><td class="n">{{ p.comprados }}</td></tr>
+  {% else %}<tr><td colspan="4">Aún no hay datos de productos vistos.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+
+<section class="res-bloque">
+  <h2>Muy vistos, sin venta</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Le interesan a la gente pero no se venden: revisa precio, fotos o descripción.</p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Producto</th><th class="n">Vistas</th><th class="n">Al carrito</th></tr></thead><tbody>
+  {% for p in ga.productos_vistos_sin_venta %}<tr><td><small>{{ p.sku }}</small> {{ p.nombre }}</td><td class="n">{{ p.vistas }}</td><td class="n">{{ p.al_carrito }}</td></tr>
+  {% else %}<tr><td colspan="3">Ninguno.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+</div>
+
+{% if sc or redes or meta %}
+<h2 style="margin:24px 0 12px">Cómo te encuentran y cuánta gente te ve</h2>
+<div class="mt-grid">
+{% if sc %}
+<section class="res-bloque">
+  <h2>Google (Search Console)</h2>
+  <p style="margin:6px 0 10px;font-size:14px">Saliste <b>{{ num(sc.impresiones.actual) }}</b> veces en resultados {{ cambio(sc.impresiones.cambio_pct) }}, entraron <b>{{ num(sc.clics.actual) }}</b> {{ cambio(sc.clics.cambio_pct) }}, posición promedio <b>{{ sc.posicion.actual if sc.posicion.actual is not none else '—' }}</b>. <small>(Google publica con 2-3 días de retraso)</small></p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Lo que buscaron</th><th class="n">Clics</th><th class="n">Veces</th><th class="n">Posición</th></tr></thead><tbody>
+  {% for b in sc.busquedas %}<tr><td>{{ b.busqueda }}</td><td class="n">{{ b.clics }}</td><td class="n">{{ b.impresiones }}</td><td class="n">{{ b.posicion }}</td></tr>
+  {% else %}<tr><td colspan="4">Todavía no hay búsquedas registradas.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% for k, nombre in (('facebook', 'Facebook'), ('instagram', 'Instagram')) if redes and redes[k] is defined %}
+{% set x = redes[k] %}
+<section class="res-bloque">
+  <h2>{{ nombre }} <small style="font-weight:400">{% if x.usuario %}@{{ x.usuario }} {% elif x.nombre %}{{ x.nombre }} {% endif %}· {{ num(x.seguidores) }} seguidores{% if x.seguidores_neto is defined and x.seguidores_neto.actual is not none %} ({{ '+' if x.seguidores_neto.actual >= 0 }}{{ x.seguidores_neto.actual }} en el periodo){% endif %}</small></h2>
+  <div class="mt-scroll"><table class="mt-tabla" style="margin-top:8px"><thead><tr><th>Métrica</th><th class="n">Ahora</th><th class="n">Antes</th><th class="n">Cambio</th></tr></thead><tbody>
+  {% for m, etq in (('vistas', 'Vistas'), ('personas_alcanzadas', 'Personas alcanzadas'), ('interacciones', 'Interacciones'), ('cuentas_que_interactuaron', 'Cuentas que interactuaron'), ('clics_en_perfil', 'Clics en el perfil'), ('publicaciones', 'Publicaciones')) if x[m] is defined %}
+  <tr><td>{{ etq }}</td><td class="n">{{ num(x[m].actual) }}</td><td class="n">{{ num(x[m].anterior) }}</td><td class="n">{{ cambio(x[m].cambio_pct) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if x.mejores_publicaciones %}<p style="margin:12px 0 4px"><b>Mejores publicaciones</b></p>
+  <ul class="mt-obs" style="font-size:14px">{% for m in x.mejores_publicaciones %}<li><a href="{{ m.enlace }}" target="_blank" rel="noopener">{{ m.fecha }}</a> · {{ m.interacciones }} interacciones{% if m.vistas is defined and m.vistas is not none %} · {{ m.vistas }} vistas{% endif %} · <small>{{ m.texto[:70] or '(sin texto)' }}</small></li>{% endfor %}</ul>{% endif %}
+</section>
+{% endfor %}
+{% if meta %}
+<section class="res-bloque">
+  <h2>Pixel y catálogo de Meta</h2>
+  {% if meta.pixel %}<p style="margin:6px 0;font-size:14px">Pixel <b>{{ meta.pixel.nombre }}</b> · último evento: {{ meta.pixel.ultimo_evento or '—' }}</p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Evento</th><th class="n">Veces</th></tr></thead><tbody>
+  {% for e in meta.pixel.eventos %}<tr><td>{{ e.nombre }} <small>({{ e.evento }})</small></td><td class="n">{{ num(e.veces) }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+  {% if meta.catalogo %}{% set c = meta.catalogo %}<p style="margin:12px 0 0;font-size:14px">Catálogo: <b>{{ c.productos }}</b> productos · {{ c.aprobados }} aprobados · {% if c.rechazados %}<b style="color:#c02b27">{{ c.rechazados }} rechazados</b>{% else %}0 rechazados{% endif %} · {{ c.en_revision }} en revisión.</p>{% endif %}
+</section>
+{% endif %}
+</div>
+{% endif %}
+
+<section class="res-bloque" id="menciones" style="margin-top:20px">
+  <h2>Menciones en IA <small style="font-weight:400">(semana del {{ mi.semana if mi else geo_semana }})</small></h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Cada lunes se hacen tus preguntas a ChatGPT, Perplexity y Gemini (con búsqueda web) y se anota si te mencionan (✓) o te enlazan (🔗). Google lo marcas tú abajo. Las respuestas por API se parecen a las de las apps, pero no son idénticas.</p>
+  {% if mi and mi.aparicion_pct is not none %}
+  <p style="font-size:15px;margin:0 0 10px">Apareces en <b>{{ mi.aparicion_pct }}%</b> de las respuestas y te enlazan en <b>{{ mi.enlace_pct }}%</b>.
+    {% if mi.tendencia|length > 1 %}<small>Semanas: {% for t in mi.tendencia %}{{ t.semana[5:] }} {{ t.mencion_pct }}%{{ ' · ' if not loop.last }}{% endfor %}</small>{% endif %}</p>
+  {% endif %}
+  {% if mi and mi.por_pregunta %}
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Pregunta</th>{% for k, n in geo_nombres.items() %}<th class="n">{{ n.split(' (')[0] }}</th>{% endfor %}</tr></thead><tbody>
+  {% for f in mi.por_pregunta %}<tr><td>{{ f.pregunta }}</td>{% for k in geo_nombres %}{% set x = f.ias.get(k) %}<td class="n">{% if not x %}—{% elif x.enlazado %}🔗{% elif x.mencionado %}✓{% else %}<span style="color:#999">no</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+  <details style="margin-top:10px"><summary>Ver lo que respondió cada IA</summary>
+  {% for f in mi.por_pregunta %}{% for k, x in f.ias.items() if x.respuesta %}
+    <div style="border-top:1px solid #e3e3e3;padding:8px 0"><b>{{ geo_nombres[k] }}</b> · {{ f.pregunta }}
+      <p style="white-space:pre-wrap;font-size:13px;margin:6px 0">{{ x.respuesta }}</p>
+      {% if x.fuentes %}<small>Fuentes: {% for u in x.fuentes %}{{ u }}{{ ', ' if not loop.last }}{% endfor %}</small>{% endif %}</div>
+  {% endfor %}{% endfor %}</details>
+  {% endif %}
+  {% if geo_claves.values()|select|list %}
+  <form method="post" action="/admin/metricas/menciones/revisar" style="margin-top:12px"><button class="mini">Revisar ahora (esta semana)</button></form>
+  {% else %}<p class="ad-ayuda">Para la revisión automática agrega las claves en <a href="/admin/configuracion/menciones-ia">Configuración › Menciones en IA</a>.</p>{% endif %}
+  <h3 style="margin:16px 0 6px;font-size:15px">Google (resúmenes con IA), a mano</h3>
+  <p class="ad-ayuda" style="margin:0 0 8px">Busca cada pregunta en Google (de preferencia en una ventana de incógnito). Marca si el resumen con IA de arriba menciona a {{ cfg.NOMBRE }} o la enlaza.</p>
+  <form method="post" action="/admin/metricas/menciones/google">
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Pregunta</th><th class="n">Lo menciona</th><th class="n">Lo enlaza</th></tr></thead><tbody>
+  {% for p in geo_preguntas.split('\n') %}{% set g = (mi.por_pregunta[loop.index0].ias.get('google') if mi and mi.por_pregunta|length > loop.index0 and mi.semana == geo_semana else none) %}
+    <tr><td><a href="https://www.google.com/search?q={{ p|urlencode }}" target="_blank" rel="noopener">{{ p }}</a></td>
+      <td class="n"><input type="checkbox" name="m{{ loop.index0 }}" value="1" {{ 'checked' if g and g.mencionado }}></td>
+      <td class="n"><input type="checkbox" name="e{{ loop.index0 }}" value="1" {{ 'checked' if g and g.enlazado }}></td></tr>{% endfor %}
+  </tbody></table></div>
+  <button class="mini" style="margin-top:8px">Guardar Google de esta semana</button></form>
+</section>
+
+{% if cl %}
+<h2 style="margin:24px 0 12px">Cómo navegan en la tienda <small style="font-weight:400">(Microsoft Clarity, {{ cl.dias_con_datos }} día{{ 's' if cl.dias_con_datos != 1 }} con datos)</small></h2>
+<section class="mt-tarjetas">
+  <div class="fz-tarjeta"><small>Sesiones grabadas</small><b>{{ num(cl.sesiones) }}</b><span>{{ cl.paginas_por_sesion }} páginas por visita</span></div>
+  <div class="fz-tarjeta"><small>Bajan en la página</small><b>{{ cl.scroll_promedio }}%</b><span>promedio de scroll</span></div>
+  <div class="fz-tarjeta"><small>Tiempo activo</small><b>{{ (cl.tiempo_activo_seg // 60) }}:{{ '%02d' % (cl.tiempo_activo_seg % 60) }}</b><span>min por día (promedio)</span></div>
+  <div class="fz-tarjeta"><small>Clics de enojo</small><b>{{ cl.clics_enojo.sesiones_pct }}%</b><span>de las visitas ({{ cl.clics_enojo.total }} clics)</span></div>
+  <div class="fz-tarjeta"><small>Clics muertos</small><b>{{ cl.clics_muertos.sesiones_pct }}%</b><span>clic en algo que no responde</span></div>
+  <div class="fz-tarjeta"><small>Regresos rápidos</small><b>{{ cl.regresos_rapidos.sesiones_pct }}%</b><span>entran y se regresan</span></div>
+</section>
+{% if cl.paginas_problema %}
+<section class="res-bloque">
+  <h2>Páginas con más frustración</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Abre las grabaciones de estas páginas en <a href="https://clarity.microsoft.com/projects/view/{{ clarity_proyecto }}/impressions" target="_blank" rel="noopener">Clarity</a> para ver qué intentaban hacer.</p>
+  <div class="mt-scroll"><table class="mt-tabla"><thead><tr><th>Página</th><th class="n">Enojo</th><th class="n">Muertos</th><th class="n">Regresos</th></tr></thead><tbody>
+  {% for x in cl.paginas_problema %}<tr><td style="word-break:break-all">{{ x.url }}</td><td class="n">{{ x.enojo }}</td><td class="n">{{ x.muertos }}</td><td class="n">{{ x.regresos }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="res-bloque" id="agente" style="margin-top:20px">
+  <h2>Archivo para un agente de IA</h2>
+  <p class="ad-ayuda" style="margin:6px 0 10px">Los mismos números, en un archivo fácil de leer para una IA (un agente de marketing puede leerlo y proponer qué hacer). Trae el periodo, la comparación con el periodo anterior, las observaciones y qué significa cada dato. Agrega <code>&amp;dias=7</code> o <code>&amp;dias=90</code> para otro periodo.</p>
+  <p><a href="/admin/metricas.md?dias={{ dias }}" target="_blank" class="mini">Ver en Markdown</a> <a href="/admin/metricas.json?dias={{ dias }}" target="_blank" class="mini">Ver en JSON</a></p>
+  <p class="ad-ayuda" style="margin:10px 0 0">El enlace secreto para un agente (sin entrar al admin) se crea en <a href="/admin/configuracion/agente-ia">Configuración › Agente de IA</a>.</p>
+</section>
+
+<p><small>Fuentes conectadas: {{ r.fuentes_conectadas|join(', ') }}. Próximamente: {{ r.fuentes_pendientes|join(', ') }}.</small></p>
+{% endblock %}

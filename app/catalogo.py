@@ -312,3 +312,14 @@ def _por_cobrar(db: Session) -> dict:
     pend = db.scalars(select(Pedido).where(Pedido.pagado.is_(False),
                                            Pedido.estado.in_(("confirmado", "entregado")))).all()
     return {"por_cobrar": sum(p.total for p in pend), "pedidos_por_cobrar": len(pend)}
+
+
+# ---------------------------------------------------------------- cupo diario (bajo pedido)
+def cupo_por_dia() -> int:
+    """Piezas que la cocina puede preparar por día (0 = sin límite)."""
+    return config.CUPO_POR_DIA
+
+
+def piezas_de_cupo(item) -> int:
+    """Piezas de un renglón del pedido que ocupan el cupo del día."""
+    return item.cantidad or 0
