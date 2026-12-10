@@ -227,6 +227,19 @@ class Insumo(Base):
         return (self.existencia or 0) <= (self.minimo or 0)
 
 
+class RecetaInsumo(Base):
+    """Lo que lleva UNA pieza de un producto que se prepara: insumo, cantidad y la unidad en que se mide
+    (puede ser distinta a la del insumo: 250 ml de leche cuando la leche se compra por litro)."""
+    __tablename__ = "recetas_insumo"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    producto_id: Mapped[int] = mapped_column(ForeignKey("productos.id"), index=True)
+    insumo_id: Mapped[int] = mapped_column(ForeignKey("insumos.id"), index=True)
+    cantidad: Mapped[float] = mapped_column(Float, default=0)
+    unidad: Mapped[str] = mapped_column(String(12), default="")
+    insumo: Mapped["Insumo"] = relationship()
+
+
 class MovimientoInsumo(Base):
     """Compra (+), uso (−, en un pedido o general) o ajuste de inventario de un insumo."""
     __tablename__ = "movimientos_insumo"

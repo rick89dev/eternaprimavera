@@ -254,8 +254,10 @@ async def admin_crear(request: Request, db=Depends(get_db), fotos: list[UploadFi
 
 @app.get("/admin/producto/{pid}", response_class=HTMLResponse, dependencies=[Depends(admin_requerido)])
 def admin_editar(request: Request, pid: int, ok: str = "", error: str = "", db=Depends(get_db)):
+    from .insumos import contexto_producto
     p = _o404(db.get(Producto, pid))
-    return render(request, "admin/editar.html", p=p, ok=ok, error=error, ventas=catalogo.ventas_de(db, pid))
+    return render(request, "admin/editar.html", p=p, ok=ok, error=error, ventas=catalogo.ventas_de(db, pid),
+                  **contexto_producto(db, p))
 
 
 @app.post("/admin/producto/{pid}", dependencies=[Depends(admin_requerido)])

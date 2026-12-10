@@ -73,6 +73,42 @@
   </div>
   <button class="btn-negro">GUARDAR</button>
 </form>
+{% if p and p.se_prepara %}
+{#- Receta: lo que lleva UNA pieza (app/insumos.py). Al preparar un pedido se precarga lo usado con esto. -#}
+<section class="ventas" id="receta">
+  <h2>Receta (insumos de una pieza)</h2>
+  {% if ok == 'receta' %}<p class="ok">Receta guardada ✓</p>{% endif %}
+  {% if insumos_receta %}
+  <p class="ad-ayuda">Lo que lleva <b>una</b> {{ p.nombre|lower }}: por ejemplo 250 ml de leche, 1 sobre de gelatina, 1 vaso. Puedes escribirla en gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, lo usado se llena solo con esta receta (y lo puedes ajustar).</p>
+  {% set total = receta|length + 3 %}
+  <form method="post" action="/admin/producto/{{ p.id }}/receta" class="rec-form">
+    <input type="hidden" name="total" value="{{ total }}">
+    {% for i in range(total) %}{% set r = receta[i] if i < receta|length else none %}
+    <div class="rec-renglon">
+      <select name="r_insumo_{{ i }}" data-i="{{ i }}" class="rec-ins"><option value="">— Insumo —</option>
+        {% for ins, us in insumos_receta %}<option value="{{ ins.id }}" data-unidades="{{ us|join(',') }}" {{ 'selected' if r and r.insumo_id == ins.id }}>{{ ins.nombre }}</option>{% endfor %}</select>
+      <input name="r_cantidad_{{ i }}" inputmode="decimal" placeholder="Cantidad" value="{{ '%g'|format(r.cantidad) if r else '' }}">
+      <select name="r_unidad_{{ i }}" id="rU{{ i }}" data-actual="{{ r.unidad if r else '' }}"></select>
+    </div>
+    {% endfor %}
+    <p class="rec-costo">Costo de una pieza según la receta: <b>{{ '$%.2f'|format(costo_receta) }}</b>{% if p.precio %} · precio {{ p.precio|pesos }} · ganas <b>{{ '$%.2f'|format(p.precio - costo_receta) }}</b>{% endif %} <small>(al costo promedio de hoy; se actualiza al guardar)</small></p>
+    <button class="btn-negro">GUARDAR RECETA</button>
+  </form>
+  <script>
+  (function(){
+    const NOM={litro:'litros',ml:'ml',kg:'kg',g:'gramos',pieza:'piezas',paquete:'paquetes',sobre:'sobres',caja:'cajas'};
+    document.querySelectorAll('.rec-ins').forEach(s=>{
+      const u=document.getElementById('rU'+s.dataset.i);
+      const pinta=()=>{const o=s.selectedOptions[0], us=(o&&o.dataset.unidades||'').split(',').filter(Boolean), antes=u.value||u.dataset.actual;
+        u.innerHTML=us.map(x=>`<option value="${x}" ${x===antes?'selected':''}>${NOM[x]||x}</option>`).join('');};
+      s.addEventListener('change',pinta); pinta();
+    });
+  })();
+  </script>
+  {% else %}<p class="ad-ayuda">Para armar la receta, primero da de alta tus ingredientes y materiales en <a href="/admin/insumos">Insumos</a>.</p>{% endif %}
+</section>
+<style>.rec-form{display:grid;gap:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}.rec-costo{margin:6px 0}</style>
+{% endif %}
 {% if p %}
 <section class="ventas" id="ventas">
   <h2>Ventas</h2>

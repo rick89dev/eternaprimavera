@@ -216,7 +216,7 @@ async def usar_en_pedido(request: Request, pid: int, yo: Usuario = Depends(solo_
     p = o404(db.get(Pedido, pid))
     f = await request.form()
     hechos, errores = 0, []
-    for i in range(10):
+    for i in range(40):
         iid, cant = str(f.get(f"insumo_{i}", "")), numero(f.get(f"cantidad_{i}"))
         if not iid:
             continue
@@ -233,6 +233,88 @@ async def usar_en_pedido(request: Request, pid: int, yo: Usuario = Depends(solo_
 
 
 def contexto_pedido(db, pid: int) -> dict:
-    """Lo que la página del pedido necesita para la sección de insumos."""
-    return {"usos": usos_pedido(db, pid), "costo_prep": round(costo_pedido(db, pid), 2),
+    """Lo que la página del pedido necesita para la sección de insumos. Si aún no se anota nada, los renglones
+    vienen llenos con lo que dicen las recetas de sus productos (se pueden cambiar antes de guardar)."""
+    usos = usos_pedido(db, pid)
+    p = db.get(Pedido, pid)
+    sugerido = sugerido_pedido(db, p) if p and not usos else []
+    return {"usos": usos, "costo_prep": round(costo_pedido(db, pid), 2), "sugerido": sugerido,
+            "costo_sugerido": round(sum(s["cantidad"] * (s["insumo"].costo_promedio or 0) for s in sugerido), 2),
             "insumos_activos": list(db.scalars(select(Insumo).where(Insumo.activo.is_(True)).order_by(Insumo.nombre)))}
+
+
+# ---------------------------------------------------------------- recetas (lo que lleva una pieza de un producto)
+# Unidades que se pueden convertir entre sí: factor para pasar a la unidad base (ml o g).
+_CONVERTIBLES = {"litro": ("ml", 1000), "ml": ("ml", 1), "kg": ("g", 1000), "g": ("g", 1)}
+
+
+def unidades_receta(unidad_insumo: str) -> list[str]:
+    """Unidades en que se puede escribir la receta para un insumo: litro ↔ ml, kg ↔ g; las demás, la misma."""
+    base = _CONVERTIBLES.get(unidad_insumo, (None,))[0]
+    if not base:
+        return [unidad_insumo]
+    return [u for u, (b, _) in _CONVERTIBLES.items() if b == base]
+
+
+def convertir(cantidad: float, de: str, a: str) -> float:
+    """Pasa una cantidad de una unidad a otra compatible (250 ml → 0.25 litro)."""
+    if de == a or de not in _CONVERTIBLES or a not in _CONVERTIBLES:
+        return cantidad
+    (b1, f1), (b2, f2) = _CONVERTIBLES[de], _CONVERTIBLES[a]
+    return cantidad * f1 / f2 if b1 == b2 else cantidad
+
+
+def receta(db, producto_id: int) -> list:
+    from .db import RecetaInsumo
+    return list(db.scalars(select(RecetaInsumo).where(RecetaInsumo.producto_id == producto_id).order_by(RecetaInsumo.id)))
+
+
+def costo_receta(filas) -> float:
+    """Costo de una pieza según su receta, al costo promedio de hoy."""
+    return round(sum(convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (r.insumo.costo_promedio or 0)
+                     for r in filas if r.insumo), 2)
+
+
+def sugerido_pedido(db, p: Pedido) -> list[dict]:
+    """Lo que debería usarse según las recetas de los productos del pedido (en la unidad de cada insumo)."""
+    total: dict[int, dict] = {}
+    for it in p.items:
+        if not it.producto_id:
+            continue
+        for r in receta(db, it.producto_id):
+            if not r.insumo or not r.insumo.activo:
+                continue
+            cant = convertir(r.cantidad, r.unidad or r.insumo.unidad, r.insumo.unidad) * (it.cantidad or 1)
+            d = total.setdefault(r.insumo_id, {"insumo": r.insumo, "cantidad": 0.0, "para": []})
+            d["cantidad"] += cant
+            d["para"].append(f"{it.cantidad} × {it.nombre}")
+    return [dict(d, cantidad=round(d["cantidad"], 3)) for d in total.values()]
+
+
+def contexto_producto(db, p) -> dict:
+    filas = receta(db, p.id) if p else []
+    activos = list(db.scalars(select(Insumo).where(Insumo.activo.is_(True)).order_by(Insumo.nombre)))
+    return {"receta": filas, "costo_receta": costo_receta(filas),
+            "insumos_receta": [(i, unidades_receta(i.unidad)) for i in activos]}
+
+
+@router.post("/producto/{pid}/receta")
+async def guardar_receta(request: Request, pid: int, yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
+    """Reemplaza la receta del producto con los renglones del formulario (insumo, cantidad, unidad)."""
+    from .db import Producto, RecetaInsumo
+    p = o404(db.get(Producto, pid))
+    f = await request.form()
+    for r in receta(db, pid):
+        db.delete(r)
+    vistos = set()
+    for i in range(int(str(f.get("total", "0")) or 0)):
+        iid, cant, unidad = str(f.get(f"r_insumo_{i}", "")), numero(f.get(f"r_cantidad_{i}")), str(f.get(f"r_unidad_{i}", ""))
+        ins = db.get(Insumo, int(iid)) if iid.isdigit() else None
+        if not ins or not cant or cant <= 0 or ins.id in vistos:
+            continue
+        vistos.add(ins.id)
+        if unidad not in unidades_receta(ins.unidad):
+            unidad = ins.unidad
+        db.add(RecetaInsumo(producto_id=p.id, insumo_id=ins.id, cantidad=cant, unidad=unidad))
+    db.commit()
+    return RedirectResponse(f"/admin/producto/{pid}?ok=receta#receta", 303)
