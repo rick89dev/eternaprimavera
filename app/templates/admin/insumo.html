@@ -1,72 +1,83 @@
 {% extends "admin/base.html" %}
-{%- macro medida(unidad, nombre_sel='medida_unidad') -%}
-{%- set ops = {'litro': ['ml','litro'], 'ml': ['ml','litro'], 'g': ['g','kg'], 'kg': ['g','kg']}.get(unidad, [unidad]) -%}
-<select name="{{ nombre_sel }}" class="ins-med-u">{% for u in ops %}<option value="{{ u }}">{{ {'litro':'litros','ml':'ml','g':'gramos','kg':'kg','pieza':'piezas','paquete':'paquetes','sobre':'sobres','caja':'cajas'}.get(u, u) }}</option>{% endfor %}</select>
-{%- endmacro %}
+{#- Ficha de un insumo. Arriba lo que se usa diario (cuánto hay y registrar compra); abajo, plegado, lo demás. -#}
+{% from "admin/_insumo_ui.html" import medida, estilos, script_total %}
 {% block contenido %}
+<div class="in-wrap">
 <a href="/admin/insumos" class="volver">‹ Insumos</a>
 {% set avisos = {'compra': 'Compra registrada ✓', 'uso': 'Uso registrado ✓', 'conteo': 'Existencia corregida ✓', 'guardado': 'Guardado ✓', 'borrado': 'Movimiento borrado ✓ Los números se recalcularon.'} %}
 {% if ok in avisos %}<p class="ok">{{ avisos[ok] }}</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<div class="res-cab"><h1>{{ ins.nombre }}</h1></div>
-<section class="finanzas finanzas-res">
-  <div class="fz-tarjeta {{ 'rojo' if ins.bajo }}"><small>Hay</small><b>{{ '%g'|format(ins.existencia|round(2)) }} {{ ins.unidad_nombre }}</b><span>{% if ins.bajo %}⚠️ por acabarse (aviso en {{ '%g'|format(ins.minimo) }}){% else %}aviso en {{ '%g'|format(ins.minimo) }}{% endif %}</span></div>
-  <div class="fz-tarjeta"><small>Costo por {{ ins.unidad }}</small><b>{{ '$%.2f'|format(ins.costo_promedio) }}</b><span>promedio de lo comprado</span></div>
-  <div class="fz-tarjeta"><small>Valor</small><b>{{ '$%.2f'|format(ins.valor) }}</b><span>en existencia</span></div>
-</section>
+<h1 style="margin:6px 0 12px">{{ ins.nombre }}</h1>
 
-<div class="ins-acciones">
-  <form method="post" action="/admin/insumos/{{ ins.id }}/compra" class="res-bloque"><h2>Registrar compra</h2>
-    <input type="hidden" name="volver" value="ficha">
-    <label>Cuántos compraste<input name="cantidad" inputmode="decimal" required placeholder="Ej. 5 bolsas, o el total en {{ ins.unidad_nombre }}"></label>
-    <label>Cantidad o medida por unidad <small>(opcional)</small><span class="ins-med"><input name="medida" inputmode="decimal" placeholder="Ej. 120">{{ medida(ins.unidad) }}</span></label>
-    <label>Pagaste en total<input name="costo" inputmode="decimal" required></label>
-    <label>Nota<input name="nota" placeholder="Ej. Costco"></label>
-    <p class="ad-ayuda" style="margin:0">Sin medida, “cuántos” es el total en {{ ins.unidad_nombre }}. Con medida: 5 bolsas × 120 g = 600 g.</p>
-    <button class="btn-negro">SUMAR</button></form>
-  <form method="post" action="/admin/insumos/{{ ins.id }}/uso" class="res-bloque"><h2>Uso sin pedido</h2>
-    <label>Cantidad ({{ ins.unidad_nombre }})<input name="cantidad" inputmode="decimal" required></label>
-    <label>Motivo<input name="nota" placeholder="Ej. se echó a perder, prueba de receta"></label>
-    <button class="btn-negro">DESCONTAR</button></form>
-  <form method="post" action="/admin/insumos/{{ ins.id }}/conteo" class="res-bloque"><h2>Contar lo que hay</h2>
-    <label>Hay en realidad ({{ ins.unidad_nombre }})<input name="hay" inputmode="decimal" required></label>
-    <small>La diferencia queda como ajuste.</small>
-    <button class="btn-negro">CORREGIR</button></form>
+<div class="in-hay">
+  <div class="{{ 'rojo' if ins.bajo }}"><small>Hay</small><b>{{ '%g'|format(ins.existencia|round(2)) }} {{ ins.unidad_nombre }}</b>{% if ins.bajo %}<small>⚠️ por acabarse</small>{% endif %}</div>
+  <div><small>Cuesta</small><b>{{ '$%.2f'|format(ins.costo_promedio) if ins.costo_promedio >= 0.1 else '$%.4f'|format(ins.costo_promedio) }}</b><small>por {{ ins.unidad }}</small></div>
+  <div><small>Vale</small><b>{{ '$%.0f'|format(ins.valor) }}</b><small>lo guardado</small></div>
 </div>
 
-<section class="res-bloque">
-  <h2>Movimientos</h2>
-  {% if movimientos %}
-  <table class="ins-tabla">
-    <thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Costo</th><th>Detalle</th><th></th></tr></thead>
-    <tbody>{% for m in movimientos %}
-    <tr><td>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
-      <td>{{ {'compra': 'Compra', 'uso': 'Uso', 'ajuste': 'Ajuste'}[m.tipo] }}</td>
-      <td>{{ '+' if m.tipo == 'compra' or (m.tipo == 'ajuste' and m.cantidad > 0) else '−' }}{{ '%g'|format((m.cantidad|abs)|round(3)) }} {{ ins.unidad }}</td>
-      <td>{{ '$%.2f'|format(m.costo|abs) }}</td>
-      <td>{% if m.pedido %}<a href="/admin/pedidos/{{ m.pedido_id }}">Pedido {{ m.pedido.folio }}</a> · {% endif %}{{ m.nota }}{% if m.quien %} <small>({{ m.quien }})</small>{% endif %}</td>
-      <td><form method="post" action="/admin/insumos/movimiento/{{ m.id }}/borrar" onsubmit="return confirm('¿Borrar este movimiento? La existencia y el costo se recalculan.')"><button class="mini rojo">Borrar</button></form></td></tr>
-    {% endfor %}</tbody>
-  </table>
-  {% else %}<p class="res-vacio">Sin movimientos.</p>{% endif %}
+<section class="in-card" id="compra">
+  <h2>Registrar compra</h2>
+  <p class="in-sub">Lo que compraste se suma a lo que hay.</p>
+  <form method="post" action="/admin/insumos/{{ ins.id }}/compra" class="in-form" data-compra data-unidad="{{ ins.unidad }}" data-nombre="{{ ins.unidad_nombre }}">
+    <input type="hidden" name="volver" value="ficha">
+    <label class="in-campo">¿Cuántos compraste?<small>Bolsas, cajas, piezas…</small><input name="cantidad" inputmode="decimal" required placeholder="Ej. 5"></label>
+    <label class="in-campo">¿Cuánto trae cada uno?<small>Opcional. Si lo dejas vacío, lo de arriba es el total en {{ ins.unidad_nombre }}.</small>
+      <span class="in-par"><input name="medida" inputmode="decimal" placeholder="Ej. {{ '750' if ins.unidad in ('litro','ml') else '120' }}">{{ medida(ins.unidad) }}</span></label>
+    <label class="in-campo">¿Cuánto pagaste en total?<input name="costo" inputmode="decimal" required placeholder="$"></label>
+    <p class="in-total" hidden></p>
+    <button class="in-btn">SUMAR COMPRA</button>
+  </form>
 </section>
 
-<section class="res-bloque">
-  <h2>Datos del insumo</h2>
-  <form method="post" action="/admin/insumos/{{ ins.id }}/editar" class="ins-nuevo">
-    <label>Nombre<input name="nombre" value="{{ ins.nombre }}" required maxlength="120"></label>
-    <label>Unidad<select name="unidad">{% for k, n in unidades %}<option value="{{ k }}" {{ 'selected' if k == ins.unidad }}>{{ n }}</option>{% endfor %}</select></label>
-    <label>Avisar si quedan<input name="minimo" inputmode="decimal" value="{{ '%g'|format(ins.minimo) }}"></label>
-    <button class="btn-negro">GUARDAR</button>
-  </form>
-  <form method="post" action="/admin/insumos/{{ ins.id }}/archivar" onsubmit="return confirm('¿Archivar {{ ins.nombre }}? Ya no saldrá en la lista; sus movimientos se conservan.')" style="margin-top:10px"><button class="mini">Archivar insumo</button></form>
-</section>
-<style>
-.ins-acciones{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ins-acciones form{display:grid;gap:8px;align-content:start}
-.ins-acciones label,.ins-nuevo label{display:grid;gap:4px;font-weight:600;font-size:13px}.ins-acciones input,.ins-nuevo input,.ins-nuevo select{padding:8px;min-width:0}
-.ins-tabla{width:100%;border-collapse:collapse}.ins-tabla th,.ins-tabla td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--mg-borde,#eee)}.ins-tabla th{font-size:13px}.ins-tabla small{color:#888}
-.ins-nuevo{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}
-@media (max-width:820px){.ins-acciones,.ins-nuevo{grid-template-columns:1fr}}
-.ins-med{display:flex;gap:6px}.ins-med input{flex:1;min-width:0}
-</style>
+<details class="in-mas">
+  <summary>Se usó sin pedido <small>(se echó a perder, pruebas)</small></summary>
+  <div class="in-dentro">
+    <form method="post" action="/admin/insumos/{{ ins.id }}/uso" class="in-form">
+      <label class="in-campo">Cantidad en {{ ins.unidad_nombre }}<input name="cantidad" inputmode="decimal" required></label>
+      <label class="in-campo">Motivo<input name="nota" placeholder="Ej. se echó a perder"></label>
+      <button class="in-btn gris">DESCONTAR</button>
+    </form>
+  </div>
+</details>
+
+<details class="in-mas">
+  <summary>Corregir cuánto hay <small>(si contaste y no cuadra)</small></summary>
+  <div class="in-dentro">
+    <form method="post" action="/admin/insumos/{{ ins.id }}/conteo" class="in-form">
+      <label class="in-campo">Hay en realidad ({{ ins.unidad_nombre }})<input name="hay" inputmode="decimal" required value="{{ '%g'|format(ins.existencia|round(3)) }}"></label>
+      <button class="in-btn gris">CORREGIR</button>
+    </form>
+  </div>
+</details>
+
+<details class="in-mas">
+  <summary>Historial <small>({{ movimientos|length }})</small></summary>
+  <div class="in-dentro">
+  {% if movimientos %}
+  <ul class="in-mov">{% for m in movimientos %}{% set suma = m.tipo == 'compra' or (m.tipo == 'ajuste' and m.cantidad > 0) %}
+    <li>
+      <span><span class="c {{ 'mas' if suma else 'menos' }}">{{ '+' if suma else '−' }}{{ '%g'|format((m.cantidad|abs)|round(3)) }} {{ ins.unidad }}</span>
+        · {{ {'compra': 'Compra', 'uso': 'Uso', 'ajuste': 'Ajuste'}[m.tipo] }} · {{ '$%.2f'|format(m.costo|abs) }}</span>
+      <form method="post" action="/admin/insumos/movimiento/{{ m.id }}/borrar" onsubmit="return confirm('¿Borrar este movimiento? Lo que hay y el costo se recalculan.')"><button class="mini rojo">Borrar</button></form>
+      <small>{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}{% if m.pedido %} · <a href="/admin/pedidos/{{ m.pedido_id }}">Pedido {{ m.pedido.folio }}</a>{% endif %}{% if m.nota %} · {{ m.nota }}{% endif %}{% if m.quien %} · {{ m.quien }}{% endif %}</small>
+    </li>{% endfor %}</ul>
+  {% else %}<p class="res-vacio">Sin movimientos.</p>{% endif %}
+  </div>
+</details>
+
+<details class="in-mas">
+  <summary>Editar nombre, unidad y aviso</summary>
+  <div class="in-dentro">
+    <form method="post" action="/admin/insumos/{{ ins.id }}/editar" class="in-form">
+      <label class="in-campo">Nombre<input name="nombre" value="{{ ins.nombre }}" required maxlength="120"></label>
+      <label class="in-campo">Se mide en<select name="unidad">{% for k, n in unidades %}<option value="{{ k }}" {{ 'selected' if k == ins.unidad }}>{{ n }}</option>{% endfor %}</select></label>
+      <label class="in-campo">Avisar cuando queden<small>En {{ ins.unidad_nombre }}. 0 = no avisar.</small><input name="minimo" inputmode="decimal" value="{{ '%g'|format(ins.minimo) }}"></label>
+      <button class="in-btn gris">GUARDAR</button>
+    </form>
+    <form method="post" action="/admin/insumos/{{ ins.id }}/archivar" onsubmit="return confirm('¿Archivar {{ ins.nombre }}? Ya no saldrá en la lista; su historial se conserva.')" style="margin-top:12px"><button class="mini">Archivar insumo</button></form>
+  </div>
+</details>
+</div>
+{{ estilos() }}
+{{ script_total() }}
 {% endblock %}

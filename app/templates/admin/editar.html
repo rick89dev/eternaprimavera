@@ -70,7 +70,7 @@
     <legend>Receta: insumos</legend>
     {% if ok == 'receta' %}<p class="ok">Receta guardada ✓</p>{% endif %}
     {% if insumos_receta %}
-    <p class="ad-ayuda rec-ayuda">Anota los insumos que usaste y cuántas piezas fabricaste con ellos. Por ejemplo: con 2 litros de leche, 4 sobres y 10 vasos <b>fabricaste 10</b> gelatinas de vaso; para una gelatina grande, <b>1</b>. El costo de los insumos se divide entre las piezas fabricadas. Puedes escribir gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, los insumos usados se llenan solos en proporción a las piezas pedidas.</p>
+    <p class="ad-ayuda rec-ayuda">Lo que usas en una tanda y cuántas piezas salen. Ej.: 2 litros de leche y 10 vasos → <b>10</b> piezas; una gelatina grande → <b>1</b>.</p>
     <label class="rec-rinde">Piezas fabricadas con estos insumos <input name="r_rinde" id="recRinde" type="number" min="1" step="1" value="{{ rinde or 1 }}"></label>
     {% set total = (receta|length if receta else 0) + 1 %}
     <input type="hidden" name="r_total" value="{{ total }}">
@@ -215,5 +215,6 @@ window.renglonMas = window.renglonMas || function(btn, despues){
   ult.after(nueva); if(despues)despues(nueva, n); nueva.querySelector('select,input').focus();
 };
 </script>
-<style>.rec-mas{justify-self:start}#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-rinde{display:flex;align-items:center;gap:8px;font-weight:600}.rec-rinde input{width:90px;padding:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
+<style>.rec-mas{justify-self:start}#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-rinde{display:flex;align-items:center;gap:8px;font-weight:600}.rec-rinde input{width:90px;padding:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0;font-size:16px}
+@media (max-width:600px){.rec-renglon{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid #eee}.rec-renglon .rec-ins{grid-column:1/-1}.rec-rinde{justify-content:space-between}}</style>
 {% endblock %}

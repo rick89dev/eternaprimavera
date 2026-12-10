@@ -1,68 +1,64 @@
 {% extends "admin/base.html" %}
-{#- Insumos: ingredientes y materiales (app/insumos.py). Costo por unidad = promedio de lo comprado. -#}
-{%- macro medida(unidad, nombre_sel='medida_unidad') -%}
-{%- set ops = {'litro': ['ml','litro'], 'ml': ['ml','litro'], 'g': ['g','kg'], 'kg': ['g','kg']}.get(unidad, [unidad]) -%}
-<select name="{{ nombre_sel }}" class="ins-med-u">{% for u in ops %}<option value="{{ u }}">{{ {'litro':'litros','ml':'ml','g':'gramos','kg':'kg','pieza':'piezas','paquete':'paquetes','sobre':'sobres','caja':'cajas'}.get(u, u) }}</option>{% endfor %}</select>
-{%- endmacro %}
+{#- Insumos: ingredientes y materiales (app/insumos.py). Costo por unidad = promedio de lo comprado. Pensado para celular. -#}
+{% from "admin/_insumo_ui.html" import estilos, script_total %}
 {% block contenido %}
-{% set avisos = {'creado': 'Insumo agregado ✓', 'compra': 'Compra registrada ✓ Se sumó a la existencia.', 'archivado': 'Insumo archivado.'} %}
+<div class="in-wrap">
+{% set avisos = {'creado': 'Insumo agregado ✓', 'compra': 'Compra registrada ✓ Se sumó a lo que hay.', 'archivado': 'Insumo archivado.'} %}
 {% if ok in avisos %}<p class="ok">{{ avisos[ok] }}</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<div class="res-cab"><h1>Insumos</h1></div>
-<p class="ad-ayuda">Ingredientes y materiales para preparar: leche, grenetina, crema, fruta, vasos, charolas… Registra lo que compras (cantidad y lo que pagaste). Al preparar un pedido, en el pedido se anota lo que se usó: se descuenta de aquí y se calcula su costo con el <b>precio promedio</b> de lo comprado.</p>
+<h1 style="margin:6px 0 4px">Insumos</h1>
+<p class="in-sub" style="color:#777;margin:0 0 14px">Ingredientes y materiales: leche, grenetina, vasos… Registra lo que compras; en cada pedido se anota lo que se usó y se calcula su costo.</p>
 
-<section class="finanzas finanzas-res">
-  <div class="fz-tarjeta"><small>Valor en existencia</small><b>{{ '$%.2f'|format(mes.valor_inventario) }}</b><span>lo que tienes guardado</span></div>
-  <div class="fz-tarjeta"><small>Comprado este mes</small><b>{{ '$%.2f'|format(mes.comprado) }}</b><span>en insumos</span></div>
-  <div class="fz-tarjeta"><small>Usado este mes</small><b>{{ '$%.2f'|format(mes.usado) }}</b><span>{{ '$%.2f'|format(mes.usado_en_pedidos) }} en pedidos</span></div>
-  <div class="fz-tarjeta {{ 'rojo' if mes.por_acabarse }}"><small>Por acabarse</small><b>{{ mes.por_acabarse|length }}</b><span>{{ mes.por_acabarse|map(attribute='insumo')|join(', ')|truncate(60) or 'todo bien' }}</span></div>
-</section>
-
-<section class="res-bloque">
+<section class="in-card">
   <h2>Tus insumos</h2>
   {% if insumos %}
-  <table class="ins-tabla">
-    <thead><tr><th>Insumo</th><th>Hay</th><th>Costo por unidad</th><th>Valor</th><th>Registrar compra <small>(cuántos · medida de cada uno, opcional · pagaste)</small></th></tr></thead>
-    <tbody>{% for i in insumos %}
-    <tr>
-      <td><a href="/admin/insumos/{{ i.id }}"><b>{{ i.nombre }}</b></a></td>
-      <td class="{{ 'ins-bajo' if i.bajo }}">{{ '%g'|format(i.existencia|round(2)) }} {{ i.unidad if i.existencia == 1 else i.unidad_nombre }}{% if i.bajo %} ⚠️{% endif %}</td>
-      <td>{{ '$%.2f'|format(i.costo_promedio) }} / {{ i.unidad }}</td>
-      <td>{{ '$%.2f'|format(i.valor) }}</td>
-      <td><form method="post" action="/admin/insumos/{{ i.id }}/compra" class="ins-compra">
-        <input name="cantidad" inputmode="decimal" placeholder="Cuántos" required title="Cuántos compraste (bolsas, cajas…) o la cantidad total">
-        <input name="medida" inputmode="decimal" placeholder="c/u" title="Cantidad o medida por unidad (opcional): 120 si cada bolsa trae 120 gramos">{{ medida(i.unidad) }}
-        <input name="costo" inputmode="decimal" placeholder="Pagaste $" required>
-        <button class="mini">Sumar</button></form></td>
-    </tr>
-    {% endfor %}</tbody>
-  </table>
-  {% else %}<p class="res-vacio">Aún no das de alta insumos. Empieza abajo, por ejemplo: Leche, 5 litros, $100.</p>{% endif %}
+  <ul class="in-lista">{% for i in insumos %}
+    <li>
+      <a class="n" href="/admin/insumos/{{ i.id }}">{{ i.nombre }}</a>
+      <a class="in-chico" href="/admin/insumos/{{ i.id }}#compra">+ Compra</a>
+      <span class="d"><span class="{{ 'bajo' if i.bajo }}">Hay {{ '%g'|format(i.existencia|round(2)) }} {{ i.unidad if i.existencia == 1 else i.unidad_nombre }}{% if i.bajo %} ⚠️{% endif %}</span>
+        · {{ '$%.2f'|format(i.costo_promedio) if i.costo_promedio >= 0.1 else '$%.4f'|format(i.costo_promedio) }} por {{ i.unidad }}</span>
+    </li>{% endfor %}</ul>
+  {% else %}<p class="res-vacio">Aún no das de alta insumos. Empieza abajo, por ejemplo: Leche.</p>{% endif %}
 </section>
 
-<section class="res-bloque">
-  <h2>Nuevo insumo</h2>
-  <form method="post" action="/admin/insumos" class="ins-nuevo">
-    <label>Nombre<input name="nombre" required maxlength="120" placeholder="Ej. Leche entera"></label>
-    <label>Se mide en<select name="unidad" id="nuevaUnidad">{% for k, n in unidades %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
-    <label>Cuántos compraste<input name="cantidad" inputmode="decimal" placeholder="Ej. 5 bolsas"></label>
-    <label>Cantidad o medida por unidad <small>(opcional)</small><span class="ins-med"><input name="medida" inputmode="decimal" placeholder="Ej. 120"><select name="medida_unidad" id="nuevaMedidaU"></select></span></label>
-    <label>Pagaste en total<input name="costo" inputmode="decimal" placeholder="Ej. 100"></label>
-    <label>Avisar si quedan<input name="minimo" inputmode="decimal" placeholder="Ej. 1"></label>
-    <button class="btn-negro">AGREGAR</button>
+<details class="in-mas" {% if not insumos %}open{% endif %} id="nuevo">
+  <summary>+ Nuevo insumo</summary>
+  <div class="in-dentro">
+  <form method="post" action="/admin/insumos" class="in-form" data-compra data-unidad="litro" data-nombre="litros">
+    <label class="in-campo">Nombre<input name="nombre" required maxlength="120" placeholder="Ej. Leche entera"></label>
+    <label class="in-campo">¿En qué lo vas a medir?<small>Lo que hay y las recetas se llevan en esta unidad.</small><select name="unidad" id="nuevaUnidad">{% for k, n in unidades %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    <p style="margin:4px 0 0;font-weight:700">Primera compra <small style="font-weight:400;color:#888">(opcional)</small></p>
+    <label class="in-campo">¿Cuántos compraste?<small>Bolsas, cajas, piezas…</small><input name="cantidad" inputmode="decimal" placeholder="Ej. 5"></label>
+    <label class="in-campo">¿Cuánto trae cada uno?<small>Opcional. Ej. cada bolsa trae 120 gramos.</small>
+      <span class="in-par"><input name="medida" inputmode="decimal" placeholder="Ej. 120"><select name="medida_unidad" id="nuevaMedidaU" class="in-uni"></select></span></label>
+    <label class="in-campo">¿Cuánto pagaste en total?<input name="costo" inputmode="decimal" placeholder="$"></label>
+    <label class="in-campo">Avisar cuando queden<small>Opcional, en la misma unidad.</small><input name="minimo" inputmode="decimal" placeholder="Ej. 1"></label>
+    <p class="in-total" hidden></p>
+    <button class="in-btn">AGREGAR INSUMO</button>
   </form>
-</section>
-<p class="ad-ayuda" style="margin-top:8px">Ejemplo: grenetina que se mide en <b>gramos</b>; compraste <b>5</b> bolsas de <b>120</b> gramos → quedan 600 gramos. Leche en <b>litros</b>; 3 cajas de <b>750 ml</b> → 2.25 litros. Así lo que sobra suelto se sigue contando.</p>
+  </div>
+</details>
+
+<details class="in-mas">
+  <summary>Resumen del mes</summary>
+  <div class="in-dentro">
+    <div class="in-hay" style="grid-template-columns:1fr 1fr">
+      <div><small>Guardado hoy</small><b>{{ '$%.2f'|format(mes.valor_inventario) }}</b></div>
+      <div><small>Comprado este mes</small><b>{{ '$%.2f'|format(mes.comprado) }}</b></div>
+      <div><small>Usado este mes</small><b>{{ '$%.2f'|format(mes.usado) }}</b><small>{{ '$%.2f'|format(mes.usado_en_pedidos) }} en pedidos</small></div>
+      <div class="{{ 'rojo' if mes.por_acabarse }}"><small>Por acabarse</small><b>{{ mes.por_acabarse|length }}</b><small>{{ mes.por_acabarse|map(attribute='insumo')|join(', ')|truncate(60) or 'todo bien' }}</small></div>
+    </div>
+    <p style="color:#777;font-size:14px;margin:0">El costo de cada insumo es el promedio de lo que has pagado. Las compras de insumos no se suman a Gastos.</p>
+  </div>
+</details>
+</div>
 <script>
-(function(){const u=document.getElementById('nuevaUnidad'), m=document.getElementById('nuevaMedidaU'); if(!u||!m)return;
+(function(){const u=document.getElementById('nuevaUnidad'), m=document.getElementById('nuevaMedidaU'), f=u&&u.form; if(!u||!m)return;
   const OPS={litro:['ml','litro'],ml:['ml','litro'],g:['g','kg'],kg:['g','kg']}, NOM={litro:'litros',ml:'ml',g:'gramos',kg:'kg',pieza:'piezas',paquete:'paquetes',sobre:'sobres',caja:'cajas'};
-  const pinta=()=>{m.innerHTML=(OPS[u.value]||[u.value]).map(x=>`<option value="${x}">${NOM[x]||x}</option>`).join('')}; u.addEventListener('change',pinta); pinta();})();
+  const pinta=()=>{m.innerHTML=(OPS[u.value]||[u.value]).map(x=>`<option value="${x}">${NOM[x]||x}</option>`).join(''); f.dataset.unidad=u.value; f.dataset.nombre=NOM[u.value]||u.value;};
+  u.addEventListener('change',pinta); pinta();})();
 </script>
-<style>
-.ins-med{display:flex;gap:6px}.ins-med input{flex:1;min-width:0}.ins-compra select{padding:6px}
-.ins-tabla{width:100%;border-collapse:collapse}.ins-tabla th,.ins-tabla td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--mg-borde,#eee);vertical-align:middle}.ins-tabla th{font-size:13px}
-.ins-bajo{color:#c0392b;font-weight:600}.ins-compra{display:flex;gap:6px}.ins-compra input{width:90px;padding:6px}
-.ins-nuevo{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}.ins-nuevo label{display:grid;gap:4px;font-weight:600;font-size:13px}.ins-nuevo input,.ins-nuevo select{padding:8px;min-width:0}
-@media (max-width:820px){.ins-nuevo{grid-template-columns:1fr 1fr}.ins-tabla thead{display:none}.ins-tabla tr{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #ddd}.ins-tabla td{border:0;padding:2px 0}}
-</style>
+{{ estilos() }}
+{{ script_total() }}
 {% endblock %}
