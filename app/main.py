@@ -432,6 +432,7 @@ from .configuracion import router as router_configuracion  # noqa: E402
 from .facebook_catalogo import router as router_fb_catalogo  # noqa: E402  (agrega su sección en Configuración)
 from .categorias_admin import router as router_categorias  # noqa: E402
 from .portada_admin import router as router_portada  # noqa: E402
+from .insumos import router as router_insumos  # noqa: E402
 from .metricas import router as router_metricas, router_agente as router_metricas_agente  # noqa: E402
 from .seo import router as router_seo
 from .web import ADMIN_MENU_EXTRA  # noqa: E402
@@ -443,6 +444,7 @@ app.include_router(router_configuracion)
 app.include_router(router_fb_catalogo)
 app.include_router(router_categorias)
 app.include_router(router_portada)
+app.include_router(router_insumos)
 app.include_router(router_metricas)
 app.include_router(router_metricas_agente)
 app.include_router(router_seo)

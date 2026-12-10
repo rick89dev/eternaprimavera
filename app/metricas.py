@@ -105,6 +105,9 @@ DEFINICIONES = {
     "entregas": "Pedidos por fecha de entrega en los próximos días contra el cupo diario de la tienda (solo productos que "
                 "requieren preparación). ocupado_pct = piezas comprometidas / cupo. Sirve para saber qué días ya no hay lugar.",
     "ventas_por_categoria": "Ventas del periodo por categoría del producto (gelatinas, artículos de fiesta...). MXN.",
+    "insumos": "Ingredientes y materiales (Admin › Insumos). comprado = pagado en compras del periodo; usado = costo de lo que se "
+               "gastó (cantidad × costo promedio); usado_en_pedidos = la parte anotada en pedidos (costo de preparación); "
+               "valor_inventario = lo que hay guardado hoy; por_acabarse = insumos en su mínimo o menos. MXN.",
 }
 
 
@@ -181,7 +184,14 @@ def datos_tienda(db, desde: date, hasta: date) -> dict:
                                          "ventas": round(d["ventas"], 2), "piezas": d["piezas"], "porcentaje": _pct(d["ventas"], total)}
                                         for k, d in por_cat.items() if d["piezas"]), key=lambda x: -x["ventas"]),
         "skus_vendidos": sorted(vendidos),
+        "insumos": _insumos(db, desde, hasta),
     }
+
+
+def _insumos(db, desde: date, hasta: date) -> dict:
+    """Ingredientes y materiales (Admin › Insumos): comprado y usado en el periodo, valor guardado, por acabarse."""
+    from .insumos import resumen
+    return resumen(db, desde, hasta)
 
 
 # ---------------------------------------------------------------- fuente: clics a WhatsApp (tienda)
@@ -536,7 +546,7 @@ def resumen(db, dias: int = 30) -> dict:
         "periodo_anterior": {"desde": p["ant_desde"].isoformat(), "hasta": p["ant_hasta"].isoformat()},
         "tienda": {**_comparar(act, ant, ("ventas", "pedidos", "ticket_promedio", "piezas_vendidas", "pedidos_entregados")),
                    "ventas_por_canal": act["ventas_por_canal"], "mas_vendidos": act["mas_vendidos"],
-                   "ventas_por_categoria": act["ventas_por_categoria"]},
+                   "ventas_por_categoria": act["ventas_por_categoria"], "insumos": act["insumos"]},
         "entregas": datos_entregas(db),
         "google_analytics": None,
         "fuentes_conectadas": ["Tienda (base de datos)"],
@@ -651,6 +661,13 @@ def a_markdown(r: dict) -> str:
         L += ["", "### Ventas por categoría", "", "| Categoría | Ventas | % | Piezas |", "|---|---|---|---|"]
         L += [f"| {c['nombre']} | {_m(c['ventas'])} | {c['porcentaje'] if c['porcentaje'] is not None else '—'} | {c['piezas']} |"
               for c in t["ventas_por_categoria"]]
+    ins = t.get("insumos")
+    if ins and (ins["comprado"] or ins["usado"] or ins["valor_inventario"]):
+        L += ["", "### Insumos (ingredientes y materiales)", "",
+              f"- Comprado: {_m(ins['comprado'])} · usado: {_m(ins['usado'])} (en pedidos: {_m(ins['usado_en_pedidos'])})",
+              f"- Valor guardado hoy: {_m(ins['valor_inventario'])}"]
+        if ins["por_acabarse"]:
+            L.append("- Por acabarse: " + ", ".join(f"{x['insumo']} ({x['queda']} {x['unidad']})" for x in ins["por_acabarse"]))
     ent = r.get("entregas")
     if ent:
         L += ["", f"## Entregas próximas (cupo por día: {ent['cupo_por_dia'] or 'sin límite'})", "",

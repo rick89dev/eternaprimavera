@@ -34,6 +34,7 @@
     {% for url, nombre, ic in admin_menu_extra %}{{ item(url, nombre, ic) }}{% endfor %}
     {{ item('/admin/pedidos', 'Pedidos', 'pedidos') }}
     {{ item('/admin/gastos', 'Gastos', 'gastos') }}
+    {{ item('/admin/insumos', 'Insumos', 'insumos') }}
     {% if cfg.MARKETING %}{{ item('/admin/marketing', 'Marketing', 'marketing') }}{% endif %}
     {{ item('/admin/usuarios', 'Usuarios', 'usuarios') }}
     {{ item('/admin/configuracion', 'Configuración', 'configuracion') }}

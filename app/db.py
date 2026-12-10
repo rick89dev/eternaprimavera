@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Integer, String, Text,
+from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text,
                         create_engine)
 from sqlalchemy.orm import (DeclarativeBase, Mapped, mapped_column, relationship,
                             sessionmaker)
@@ -192,6 +192,56 @@ CATEGORIAS_GASTO = [
     ("fotos", "Fotos y producción"),
     ("otros", "Otros"),
 ]
+
+
+UNIDADES_INSUMO = [("litro", "litros"), ("ml", "ml"), ("kg", "kg"), ("g", "gramos"), ("pieza", "piezas"),
+                   ("paquete", "paquetes"), ("sobre", "sobres"), ("caja", "cajas")]
+
+
+class Insumo(Base):
+    """Ingrediente o material para preparar (leche, grenetina, crema, vasos…). Se compra por cantidad y costo;
+    lo que se usa se descuenta y cuesta al costo promedio de lo comprado (ver app/insumos.py)."""
+    __tablename__ = "insumos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nombre: Mapped[str] = mapped_column(String(120))
+    unidad: Mapped[str] = mapped_column(String(12), default="pieza")
+    existencia: Mapped[float] = mapped_column(Float, default=0)       # en su unidad
+    costo_promedio: Mapped[float] = mapped_column(Float, default=0)   # pesos por unidad
+    minimo: Mapped[float] = mapped_column(Float, default=0)           # avisar cuando quede esto o menos
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    creado: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    movimientos: Mapped[list["MovimientoInsumo"]] = relationship(back_populates="insumo", cascade="all, delete-orphan",
+                                                                 order_by="MovimientoInsumo.fecha")
+
+    @property
+    def unidad_nombre(self) -> str:
+        return dict(UNIDADES_INSUMO).get(self.unidad, self.unidad)
+
+    @property
+    def valor(self) -> float:
+        return max(self.existencia or 0, 0) * (self.costo_promedio or 0)
+
+    @property
+    def bajo(self) -> bool:
+        return (self.existencia or 0) <= (self.minimo or 0)
+
+
+class MovimientoInsumo(Base):
+    """Compra (+), uso (−, en un pedido o general) o ajuste de inventario de un insumo."""
+    __tablename__ = "movimientos_insumo"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    insumo_id: Mapped[int] = mapped_column(ForeignKey("insumos.id"), index=True)
+    tipo: Mapped[str] = mapped_column(String(10), default="compra")   # compra | uso | ajuste
+    cantidad: Mapped[float] = mapped_column(Float, default=0)          # compra y uso: positiva; ajuste: + o − (lo contado menos lo que decía)
+    costo: Mapped[float] = mapped_column(Float, default=0)             # compra: lo pagado; uso: cantidad × costo promedio
+    pedido_id: Mapped[int | None] = mapped_column(ForeignKey("pedidos.id"), nullable=True, index=True)
+    nota: Mapped[str] = mapped_column(String(200), default="")
+    quien: Mapped[str] = mapped_column(String(60), default="")
+    fecha: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+    insumo: Mapped["Insumo"] = relationship(back_populates="movimientos")
+    pedido: Mapped["Pedido | None"] = relationship()
 
 
 class Gasto(Base):

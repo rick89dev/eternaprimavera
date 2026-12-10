@@ -165,6 +165,19 @@
   </tbody></table></div>
 </section>
 
+{% set ins = t.insumos %}
+{% if ins and (ins.comprado or ins.usado or ins.valor_inventario) %}
+<section class="res-bloque">
+  <h2>Insumos <a href="/admin/insumos" class="mini-link">ver insumos</a></h2>
+  <div class="finanzas finanzas-res">
+    <div class="fz-tarjeta"><small>Comprado</small><b>{{ '$%.2f'|format(ins.comprado) }}</b><span>en el periodo</span></div>
+    <div class="fz-tarjeta"><small>Usado</small><b>{{ '$%.2f'|format(ins.usado) }}</b><span>{{ '$%.2f'|format(ins.usado_en_pedidos) }} anotado en pedidos</span></div>
+    <div class="fz-tarjeta"><small>Guardado hoy</small><b>{{ '$%.2f'|format(ins.valor_inventario) }}</b><span>valor en existencia</span></div>
+    <div class="fz-tarjeta {{ 'rojo' if ins.por_acabarse }}"><small>Por acabarse</small><b>{{ ins.por_acabarse|length }}</b><span>{{ ins.por_acabarse|map(attribute='insumo')|join(', ')|truncate(60) or 'todo bien' }}</span></div>
+  </div>
+</section>
+{% endif %}
+
 <section class="res-bloque">
   <h2>Ventas por canal</h2>
   <p class="ad-ayuda" style="margin:6px 0 10px">Por dónde llegó el cliente que compró. Se empezó a medir en diciembre de 2026: los pedidos anteriores salen como «sin dato».</p>

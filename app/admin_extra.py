@@ -81,12 +81,15 @@ def pedidos(request: Request, estado: str = "", yo: Usuario = Depends(solo_admin
 
 
 @router.get("/pedidos/{pid}", response_class=HTMLResponse)
-def pedido(request: Request, pid: int, error: str = "", yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
+def pedido(request: Request, pid: int, error: str = "", ok: str = "", error_insumos: str = "",
+           yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
     from .cuenta import mensaje_whatsapp
+    from .insumos import contexto_pedido
     p = o404(db.get(Pedido, pid))
     tel = f"52{p.telefono}" if len(p.telefono) == 10 else p.telefono
     return render(request, "admin/pedido.html", p=p, estados=ESTADOS_PEDIDO, wa_cliente=f"https://wa.me/{tel}",
-                  metodos=METODOS_PAGO, hoy=datetime.now().strftime("%Y-%m-%d"),
+                  metodos=METODOS_PAGO, hoy=datetime.now().strftime("%Y-%m-%d"), ok=ok, error_insumos=error_insumos,
+                  **contexto_pedido(db, pid),
                   error="Ya no hay piezas suficientes para reactivar este pedido." if error == "sin_piezas" else "")
 
 

@@ -1,0 +1,55 @@
+{% extends "admin/base.html" %}
+{#- Insumos: ingredientes y materiales (app/insumos.py). Costo por unidad = promedio de lo comprado. -#}
+{% block contenido %}
+{% set avisos = {'creado': 'Insumo agregado ✓', 'compra': 'Compra registrada ✓ Se sumó a la existencia.', 'archivado': 'Insumo archivado.'} %}
+{% if ok in avisos %}<p class="ok">{{ avisos[ok] }}</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="res-cab"><h1>Insumos</h1></div>
+<p class="ad-ayuda">Ingredientes y materiales para preparar: leche, grenetina, crema, fruta, vasos, charolas… Registra lo que compras (cantidad y lo que pagaste). Al preparar un pedido, en el pedido se anota lo que se usó: se descuenta de aquí y se calcula su costo con el <b>precio promedio</b> de lo comprado.</p>
+
+<section class="finanzas finanzas-res">
+  <div class="fz-tarjeta"><small>Valor en existencia</small><b>{{ '$%.2f'|format(mes.valor_inventario) }}</b><span>lo que tienes guardado</span></div>
+  <div class="fz-tarjeta"><small>Comprado este mes</small><b>{{ '$%.2f'|format(mes.comprado) }}</b><span>en insumos</span></div>
+  <div class="fz-tarjeta"><small>Usado este mes</small><b>{{ '$%.2f'|format(mes.usado) }}</b><span>{{ '$%.2f'|format(mes.usado_en_pedidos) }} en pedidos</span></div>
+  <div class="fz-tarjeta {{ 'rojo' if mes.por_acabarse }}"><small>Por acabarse</small><b>{{ mes.por_acabarse|length }}</b><span>{{ mes.por_acabarse|map(attribute='insumo')|join(', ')|truncate(60) or 'todo bien' }}</span></div>
+</section>
+
+<section class="res-bloque">
+  <h2>Tus insumos</h2>
+  {% if insumos %}
+  <table class="ins-tabla">
+    <thead><tr><th>Insumo</th><th>Hay</th><th>Costo por unidad</th><th>Valor</th><th>Registrar compra</th></tr></thead>
+    <tbody>{% for i in insumos %}
+    <tr>
+      <td><a href="/admin/insumos/{{ i.id }}"><b>{{ i.nombre }}</b></a></td>
+      <td class="{{ 'ins-bajo' if i.bajo }}">{{ '%g'|format(i.existencia|round(2)) }} {{ i.unidad if i.existencia == 1 else i.unidad_nombre }}{% if i.bajo %} ⚠️{% endif %}</td>
+      <td>{{ '$%.2f'|format(i.costo_promedio) }} / {{ i.unidad }}</td>
+      <td>{{ '$%.2f'|format(i.valor) }}</td>
+      <td><form method="post" action="/admin/insumos/{{ i.id }}/compra" class="ins-compra">
+        <input name="cantidad" inputmode="decimal" placeholder="Cantidad" required>
+        <input name="costo" inputmode="decimal" placeholder="Pagaste $" required>
+        <button class="mini">Sumar</button></form></td>
+    </tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="res-vacio">Aún no das de alta insumos. Empieza abajo, por ejemplo: Leche, 5 litros, $100.</p>{% endif %}
+</section>
+
+<section class="res-bloque">
+  <h2>Nuevo insumo</h2>
+  <form method="post" action="/admin/insumos" class="ins-nuevo">
+    <label>Nombre<input name="nombre" required maxlength="120" placeholder="Ej. Leche entera"></label>
+    <label>Unidad<select name="unidad">{% for k, n in unidades %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    <label>Cantidad comprada<input name="cantidad" inputmode="decimal" placeholder="Ej. 5"></label>
+    <label>Pagaste en total<input name="costo" inputmode="decimal" placeholder="Ej. 100"></label>
+    <label>Avisar si quedan<input name="minimo" inputmode="decimal" placeholder="Ej. 1"></label>
+    <button class="btn-negro">AGREGAR</button>
+  </form>
+</section>
+<style>
+.ins-tabla{width:100%;border-collapse:collapse}.ins-tabla th,.ins-tabla td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--mg-borde,#eee);vertical-align:middle}.ins-tabla th{font-size:13px}
+.ins-bajo{color:#c0392b;font-weight:600}.ins-compra{display:flex;gap:6px}.ins-compra input{width:90px;padding:6px}
+.ins-nuevo{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}.ins-nuevo label{display:grid;gap:4px;font-weight:600;font-size:13px}.ins-nuevo input,.ins-nuevo select{padding:8px;min-width:0}
+@media (max-width:820px){.ins-nuevo{grid-template-columns:1fr 1fr}.ins-tabla thead{display:none}.ins-tabla tr{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid #ddd}.ins-tabla td{border:0;padding:2px 0}}
+</style>
+{% endblock %}
