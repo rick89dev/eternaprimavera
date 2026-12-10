@@ -30,11 +30,12 @@
 </section>
 
 <details class="in-mas">
-  <summary>Se usó sin pedido <small>(se echó a perder, pruebas)</small></summary>
+  <summary>Se gastó sin pedido <small>(pruebas, merma)</small></summary>
   <div class="in-dentro">
+    <p class="in-sub">Para lo que se usó o se tiró sin ser de un pedido: una prueba de receta, algo que se echó a perder o se cayó. Se resta de lo que hay.</p>
     <form method="post" action="/admin/insumos/{{ ins.id }}/uso" class="in-form">
-      <label class="in-campo">Cantidad en {{ ins.unidad_nombre }}<input name="cantidad" inputmode="decimal" required></label>
-      <label class="in-campo">Motivo<input name="nota" placeholder="Ej. se echó a perder"></label>
+      <label class="in-campo">¿Cuánto se gastó?<small>En {{ ins.unidad_nombre }}, igual que arriba en “Hay”.</small><span class="in-par"><input name="cantidad" inputmode="decimal" required placeholder="Ej. 2"><span class="in-u">{{ ins.unidad_nombre }}</span></span></label>
+      <label class="in-campo">¿Por qué?<input name="nota" placeholder="Ej. se echó a perder"></label>
       <button class="in-btn gris">DESCONTAR</button>
     </form>
   </div>
@@ -43,8 +44,9 @@
 <details class="in-mas">
   <summary>Corregir cuánto hay <small>(si contaste y no cuadra)</small></summary>
   <div class="in-dentro">
+    <p class="in-sub">Si contaste lo que tienes guardado y no coincide con “Hay”, escribe lo que contaste y se corrige.</p>
     <form method="post" action="/admin/insumos/{{ ins.id }}/conteo" class="in-form">
-      <label class="in-campo">Hay en realidad ({{ ins.unidad_nombre }})<input name="hay" inputmode="decimal" required value="{{ '%g'|format(ins.existencia|round(3)) }}"></label>
+      <label class="in-campo">¿Cuánto contaste?<span class="in-par"><input name="hay" inputmode="decimal" required value="{{ '%g'|format(ins.existencia|round(3)) }}"><span class="in-u">{{ ins.unidad_nombre }}</span></span></label>
       <button class="in-btn gris">CORREGIR</button>
     </form>
   </div>
