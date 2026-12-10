@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% from "_tarjeta.html" import tarjeta %}
+{% block jsonld %}{% set raiz = request.base_url|string %}
+{% set negocio = {"@context": "https://schema.org", "@type": "Store", "name": cfg.NOMBRE, "description": cfg.DESCRIPCION,
+  "url": raiz, "logo": raiz ~ "tienda/apple-touch-icon.png", "image": raiz ~ "tienda/apple-touch-icon.png",
+  "priceRange": "$$", "currenciesAccepted": "MXN", "areaServed": cfg.ENTREGA_CIUDAD,
+  "address": {"@type": "PostalAddress", "addressLocality": "Cuernavaca", "addressRegion": "Morelos", "addressCountry": "MX"}} %}
+{% if cfg.WHATSAPP %}{% set _ = negocio.update({"telephone": "+" ~ cfg.WHATSAPP}) %}{% endif %}
+{% set redes = [cfg.FACEBOOK, cfg.INSTAGRAM]|select|list %}{% if redes %}{% set _ = negocio.update({"sameAs": redes}) %}{% endif %}
+<script type="application/ld+json">{{ negocio|tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": cfg.NOMBRE, "url": raiz,
+  "potentialAction": {"@type": "SearchAction", "target": raiz ~ "buscar?q={search_term_string}", "query-input": "required name=search_term_string"}}|tojson }}</script>
+{% endblock %}
 {% block contenido %}
 <section class="ep-hero">
   <div class="ep-hero-txt">

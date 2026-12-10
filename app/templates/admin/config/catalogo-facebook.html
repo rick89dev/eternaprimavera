@@ -1,0 +1,9 @@
+<p class="cf-nota">Con el catálogo puedes etiquetar gelatinas y artículos en tus publicaciones de Instagram y Facebook, y hacer anuncios de catálogo. Para mandar los productos usa <a href="/admin/sincronizar">Catálogo › Sincronizar catálogo</a>.</p>
+<form method="post" action="/admin/configuracion/catalogo-facebook" class="ad-form">
+  <label>Número de catálogo <small>(Commerce Manager → el número que sale en la dirección)</small>
+    <input name="catalogo_id" inputmode="numeric" value="{{ cid }}"></label>
+  <label>Token <small>{% if token_mask %}(guardado: {{ token_mask }}; déjalo vacío para conservarlo){% elif usa_token_meta %}(opcional: si no pones uno, se usa el de <a href="/admin/configuracion/facebook-instagram">Facebook e Instagram</a>; necesita el permiso catalog_management){% else %}(Configuración del negocio → Usuarios del sistema → Generar token, con el permiso catalog_management){% endif %}</small>
+    <input name="token" type="password" autocomplete="off" placeholder="{{ 'Pega un token nuevo para reemplazarlo' if token_mask else 'Pega aquí tu token' }}"></label>
+  {% if token_mask %}<label class="radio"><span><input type="checkbox" name="borrar_token" value="1"> Borrar el token guardado</span></label>{% endif %}
+  <button class="btn-negro">GUARDAR</button>
+</form>

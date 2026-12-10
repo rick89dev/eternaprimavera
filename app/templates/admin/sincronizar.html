@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+{#- Catálogo › Sincronizar catálogo: manda los productos a la venta al catálogo de Meta (Facebook e Instagram).
+    El número de catálogo y el token se capturan en Configuración › Catálogo de Facebook. Copiado de ReyBasar. -#}
+{% block contenido %}
+<div class="res-cab"><h1>Sincronizar catálogo</h1></div>
+<p class="ad-ayuda">Cada vez que presionas <b>Sincronizar</b> se agregan los productos nuevos, se actualizan precio, fotos y descripción, y se quitan los que ya no están a la venta (ocultos o artículos agotados). Las gelatinas van como "se hace al pedir". Los productos sin foto no se mandan porque Facebook exige imagen.</p>
+
+<section class="res-bloque" id="facebook">
+  <h2>Facebook e Instagram</h2>
+  {% set res = fb_resultado %}
+  {% if res %}
+    {% if res.ok %}<p class="ok">Sincronizado ✓ {{ res.enviados }} producto{{ 's' if res.enviados != 1 }} enviados{% if res.borrados %} y {{ res.borrados }} quitados (ya no están a la venta){% endif %}.</p>
+    {% elif res.mensaje %}<p class="error">{{ res.mensaje }}</p>
+    {% else %}<p class="error">Se enviaron {{ res.enviados }} productos, pero Facebook rechazó algunos:</p>
+      <ul class="ad-ayuda">{% for e in res.errores %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% endif %}
+  {% set u = fb.ultimo %}
+  <p>Hoy hay <b>{{ fb.disponibles }}</b> producto{{ 's' if fb.disponibles != 1 }} listo{{ 's' if fb.disponibles != 1 }} para mandar al catálogo de Meta (Commerce Manager).{% if u.fecha %}<br><small>Última sincronización: {{ u.fecha }} ({{ u.enviados }} enviados{% if u.borrados %}, {{ u.borrados }} quitados{% endif %}{% if u.errores %}, {{ u.errores|length }} con error{% endif %}).</small>{% endif %}</p>
+  {% if fb.cid and fb.hay_token %}
+  <form method="post" action="/admin/sincronizar/facebook" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='SINCRONIZANDO… (puede tardar un minuto)'">
+    <button class="btn-negro">SINCRONIZAR CON FACEBOOK</button></form>
+  {% else %}<p class="error">Falta el número de catálogo o el token: guárdalos en <a href="/admin/configuracion/catalogo-facebook">Configuración › Catálogo de Facebook</a>.</p>{% endif %}
+  {% if fb.sin_foto %}
+  <details style="margin-top:12px"><summary>{{ fb.sin_foto|length }} producto{{ 's' if fb.sin_foto|length != 1 }} sin foto (no se mandan)</summary>
+  <ul class="vf-lista">{% for p in fb.sin_foto %}
+    <li class="vf"><div class="vf-info"><b>{{ p.sku }}</b> · {{ p.nombre }}</div>
+      <div class="vf-acc"><a href="/admin/producto/{{ p.id }}" class="mini">Editar</a></div></li>{% endfor %}
+  </ul></details>{% endif %}
+</section>
+{% endblock %}

@@ -4,6 +4,21 @@
 {% block meta %}{{ p.resumen or p.descripcion[:150] }}{% endblock %}
 {% block og_titulo %}{{ p.nombre }} · {{ p.precio|pesos }} · {{ cfg.NOMBRE }}{% endblock %}
 {% block og_imagen_meta %}{% if p.foto %}<meta property="og:image" content="{{ request.base_url }}{{ p.foto[1:] }}">{% endif %}{% endblock %}
+{% block jsonld %}{% set raiz = request.base_url|string %}
+{% set imgs = [] %}{% for f in p.fotos %}{% set _ = imgs.append(("https:" ~ f.url) if f.url.startswith("//") else (f.url if f.url.startswith("http") else raiz ~ f.url.lstrip("/"))) %}{% endfor %}
+{% set ficha = {"@context": "https://schema.org", "@type": "Product", "name": p.nombre, "sku": p.sku,
+  "description": (p.descripcion or p.resumen or p.nombre)[:5000], "category": p.categoria_nombre ~ ((" > " ~ p.subcategoria_nombre) if p.subcategoria_nombre else ""),
+  "image": imgs or [raiz ~ "tienda/apple-touch-icon.png"], "brand": {"@type": "Brand", "name": cfg.NOMBRE},
+  "offers": {"@type": "Offer", "url": raiz ~ "producto/" ~ p.slug, "priceCurrency": "MXN", "price": "%.2f"|format(p.precio|float),
+    "itemCondition": "https://schema.org/NewCondition",
+    "availability": ("https://schema.org/PreOrder" if p.se_prepara else ("https://schema.org/InStock" if p.disponibles > 0 else "https://schema.org/OutOfStock")),
+    "areaServed": cfg.ENTREGA_CIUDAD, "seller": {"@type": "Organization", "name": cfg.NOMBRE}}} %}
+{% set migas = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": raiz},
+  {"@type": "ListItem", "position": 2, "name": p.categoria_nombre, "item": raiz ~ "categoria/" ~ p.categoria}] %}
+{% if p.subcategoria_nombre %}{% set _ = migas.append({"@type": "ListItem", "position": 3, "name": p.subcategoria_nombre, "item": raiz ~ "categoria/" ~ p.categoria ~ "/" ~ p.subcategoria}) %}{% endif %}
+<script type="application/ld+json">{{ ficha|tojson }}</script>
+<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": migas}|tojson }}</script>
+{% endblock %}
 {% block contenido %}
 {#- Gelatinas (se preparan al pedir): cotizador y fecha con anticipación. Artículos de fiesta: piezas en existencia. -#}
 {% set prep = p.se_prepara %}{% set unidad = 'gelatina' if prep else 'pieza' %}{% set agotado = not prep and p.disponibles <= 0 %}

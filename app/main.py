@@ -435,15 +435,19 @@ from .cuenta import router as router_cuenta  # noqa: E402
 from .admin_extra import router as router_admin_extra  # noqa: E402
 from .pagos import router as router_pagos  # noqa: E402
 from .configuracion import router as router_configuracion  # noqa: E402
+from .facebook_catalogo import router as router_fb_catalogo  # noqa: E402  (agrega su sección en Configuración)
 from .metricas import router as router_metricas, router_agente as router_metricas_agente  # noqa: E402
+from .seo import router as router_seo
 from .web import ADMIN_MENU_EXTRA  # noqa: E402
 
 app.include_router(router_cuenta)
 app.include_router(router_admin_extra)
 app.include_router(router_pagos)
 app.include_router(router_configuracion)
+app.include_router(router_fb_catalogo)
 app.include_router(router_metricas)
 app.include_router(router_metricas_agente)
+app.include_router(router_seo)
 ADMIN_MENU_EXTRA.append(("/admin/metricas", "Métricas", "metricas"))
 
 

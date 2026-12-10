@@ -25,7 +25,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from . import config, marketing_ia, marketing_img
+from . import config, marketing_ia, marketing_img, meta_publicar
 from .admin_extra import solo_admin
 from .db import ESTADOS_PUBLICACION, Producto, Publicacion, SessionLocal, Usuario
 from .web import get_db, o404, render
@@ -213,42 +213,34 @@ async def texto_ia(piezas: list[Producto]) -> tuple[str, str]:
         return _texto_plantilla(piezas)
 
 
-# ── Facebook ─────────────────────────────────────────────────────────────────
-class ErrorFacebook(Exception):
-    pass
-
-
-async def publicar_en_facebook(pub: Publicacion) -> str:
-    """Sube la imagen con su texto a la página. Devuelve el id del post."""
-    if not (config.FB_PAGE_ID and config.FB_PAGE_TOKEN):
-        raise ErrorFacebook("Falta conectar la página en Admin › Configuración › Facebook e Instagram.")
-    import httpx
-    ruta = marketing_img.CARPETA / pub.imagen
-    if not pub.imagen or not ruta.exists():
-        raise ErrorFacebook("La publicación no tiene imagen.")
-    async with httpx.AsyncClient(timeout=90) as cliente:
-        r = await cliente.post(f"{config.FB_GRAPH}/{config.FB_PAGE_ID}/photos",
-                               data={"message": pub.mensaje, "published": "true",
-                                     "access_token": config.FB_PAGE_TOKEN},
-                               files={"source": (ruta.name, ruta.read_bytes(), "image/jpeg")})
-    try:
-        d = r.json()
-    except ValueError:
-        d = {}
-    if r.status_code != 200 or not (d.get("post_id") or d.get("id")):
-        msg = (d.get("error") or {}).get("message") or r.text[:200]
-        raise ErrorFacebook(f"Facebook respondió {r.status_code}: {msg}")
-    return d.get("post_id") or f"{config.FB_PAGE_ID}_{d['id']}"
+# ── Facebook e Instagram (meta_publicar, copiado de ReyBasar) ────────────────
+REDES = (("fb", "Facebook"), ("ig", "Instagram"))
 
 
 async def _publicar(db, pub: Publicacion) -> None:
-    try:
-        pub.fb_post_id = await publicar_en_facebook(pub)
-        pub.estado, pub.publicada_en, pub.error = "publicada", datetime.now(), ""
-    except ErrorFacebook as e:
-        pub.error = str(e)[:400]
-    except Exception as e:  # red, timeout: se queda donde estaba y se ve el error
-        pub.error = f"No se pudo conectar con Facebook: {type(e).__name__}"[:400]
+    """Publica en las redes elegidas que falten. Si una falla, al reintentar no se repite la otra."""
+    ruta = marketing_img.CARPETA / pub.imagen if pub.imagen else None
+    if not ruta or not ruta.exists():
+        pub.error = "La publicación no tiene imagen."
+        db.commit()
+        return
+    errores = []
+    for red in pub.pendientes:
+        try:
+            if red == "fb":
+                pub.fb_post_id = await meta_publicar.publicar_facebook(db, pub.mensaje, ruta.read_bytes(), ruta.name)
+            else:
+                # Instagram descarga la imagen de la URL pública de la tienda
+                pub.ig_post_id, pub.ig_permalink = await meta_publicar.publicar_instagram(
+                    db, pub.caption_ig, f"{config.SITIO_URL.rstrip('/')}{pub.imagen_url}")
+        except meta_publicar.ErrorMeta as e:
+            errores.append(str(e))
+        except Exception as e:  # red, timeout: se queda donde estaba y se ve el error
+            errores.append(f"{dict(REDES)[red]}: no se pudo conectar ({type(e).__name__})")
+        db.commit()
+    pub.error = " · ".join(errores)[:400]
+    if not pub.pendientes:
+        pub.estado, pub.publicada_en = "publicada", pub.publicada_en or datetime.now()
     db.commit()
 
 
@@ -291,7 +283,7 @@ def lista(request: Request, estado: str = "", ok: str = "", semana: int = 0, yo:
     campana_cargada = db.scalar(select(func.count()).where(Publicacion.tipo == "campana")) or 0
     return render(request, "admin/marketing.html", pubs=pubs, estado=estado, estados=ESTADOS_PUBLICACION,
                   conteo=conteo, ok=ok, campana_cargada=campana_cargada, total_campana=len(CAMPANA),
-                  fb_listo=bool(config.FB_PAGE_ID and config.FB_PAGE_TOKEN))
+                  fb_listo=meta_publicar.listo(db))
 
 
 def calendario(request: Request, ok: str, semana: int, db):
@@ -318,7 +310,7 @@ def calendario(request: Request, ok: str, semana: int, db):
                   dias_parrilla=DIAS_PARRILLA,
                   hoy=hoy, semana=semana, dias=DIAS, estados=ESTADOS_PUBLICACION, conteo=conteo, ok=ok,
                   campana_cargada=campana_cargada, total_campana=len(CAMPANA),
-                  fb_listo=bool(config.FB_PAGE_ID and config.FB_PAGE_TOKEN))
+                  fb_listo=meta_publicar.listo(db))
 
 
 @router.post("/proponer")
@@ -539,7 +531,7 @@ def ver(request: Request, pid: int, ok: str = "", yo: Usuario = Depends(solo_adm
     import re
     dominio = marketing_img.DOMINIO.removeprefix("www.")
     return render(request, "admin/marketing_ver.html", pub=pub, piezas=_productos(db, pub.ids_productos),
-                  ok=ok, sugerida=sugerida, fb_listo=bool(config.FB_PAGE_ID and config.FB_PAGE_TOKEN),
+                  ok=ok, sugerida=sugerida, fb_listo=meta_publicar.listo(db), redes=REDES,
                   dominio_re=re.sub(r"([.^$*+?()\[\]{}|/\\])", r"\\\1", dominio))
 
 
@@ -548,11 +540,17 @@ def _editable(pub: Publicacion) -> bool:
 
 
 @router.post("/{pid}/guardar")
-def guardar(pid: int, texto: str = Form(""), hashtags: str = Form(""), yo: Usuario = Depends(solo_admin),
-            db=Depends(get_db)):
+async def guardar(pid: int, request: Request, yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
     pub = o404(db.get(Publicacion, pid))
+    f = await request.form()
     if _editable(pub):
-        pub.texto, pub.hashtags = texto.strip()[:5000], " ".join(hashtags.split())[:400]
+        redes = [r for r, _ in REDES if f.get(f"red_{r}")]
+        if not redes:
+            return _volver(pid, error="Elige al menos una red: Facebook o Instagram.")
+        pub.texto, pub.hashtags = str(f.get("texto", "")).strip()[:5000], " ".join(str(f.get("hashtags", "")).split())[:400]
+        pub.texto_ig = str(f.get("texto_ig", "")).strip()[:2000]
+        pub.hashtags_ig = " ".join(str(f.get("hashtags_ig", "")).split())[:600]
+        pub.redes = ",".join(redes)
         db.commit()
     return _volver(pid, ok="guardada")
 

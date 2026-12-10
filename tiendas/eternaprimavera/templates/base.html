@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}{{ cfg.NOMBRE }} · Gelatinas decoradas para fiestas en Cuernavaca{% endblock %}</title>
 <meta name="description" content="{% block meta %}{{ cfg.DESCRIPCION }}{% endblock %}">
+<link rel="canonical" href="{% block canonical %}{{ request.base_url }}{{ request.url.path[1:] }}{% endblock %}">
+<meta property="og:url" content="{{ request.base_url }}{{ request.url.path[1:] }}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/tienda/logo-flor.svg">
 <link rel="apple-touch-icon" href="/tienda/apple-touch-icon.png">
@@ -14,7 +16,8 @@
 <meta property="og:site_name" content="{{ cfg.NOMBRE }}">
 <meta property="og:title" content="{% block og_titulo %}{{ cfg.NOMBRE }} · {{ cfg.ESLOGAN }}{% endblock %}">
 <meta property="og:description" content="{{ cfg.DESCRIPCION }}">
-{% block og_imagen_meta %}{% endblock %}
+{% block og_imagen_meta %}<meta property="og:image" content="{{ request.base_url }}tienda/apple-touch-icon.png">{% endblock %}
+{% block jsonld %}{% endblock %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
