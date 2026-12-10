@@ -79,7 +79,7 @@ def _limpiar(f: dict) -> dict:
         return v if isinstance(v, int) and minimo <= v <= maximo else None
     from .config import SUBCATEGORIAS
     cats = {k for k, _ in CATEGORIAS}
-    cat = f.get("categoria") if f.get("categoria") in cats else CATEGORIAS[-1][0]
+    cat = f.get("categoria") if f.get("categoria") in cats else ("otros" if "otros" in cats else CATEGORIAS[-1][0])
     sub = f.get("subcategoria") if f.get("subcategoria") in dict(SUBCATEGORIAS.get(cat, [])) else ""
     return {
         "nombre": (f.get("nombre") or "").strip()[:150],

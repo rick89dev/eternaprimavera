@@ -35,6 +35,8 @@ def _startup():
     init_db()
     from . import claves
     claves.aplicar()  # las claves guardadas en Admin › Configuración mandan sobre el .env
+    from .categorias_admin import aplicar_guardadas
+    aplicar_guardadas()  # las categorías editadas en Admin › Catálogo › Categorías mandan sobre tienda.toml
     with SessionLocal() as db:
         catalogo.sincronizar(db)
 
@@ -67,12 +69,13 @@ def inicio(request: Request, db=Depends(get_db)):
     destacados = catalogo.listar(db, destacados=True, limite=12)
     nuevos = catalogo.listar(db, limite=12)
     hero = (destacados or nuevos)[:7]
+    from .portada_admin import secciones
     return render(request, "inicio.html", hero=hero, banners=BANNERS, hay_productos=bool(nuevos),
+                  secciones=secciones(db),
                   destacados=destacados[:6] or nuevos[:6],
                   descuentos=catalogo.listar(db, descuentos=True, limite=5),
                   nuevos=catalogo.listar(db, condicion="nuevo", limite=6),
-                  usados=catalogo.listar(db, condicion="usado", limite=6),
-                  todos=catalogo.listar(db, orden="antiguos"))
+                  usados=catalogo.listar(db, condicion="usado", limite=6))
 
 
 @app.get("/categoria/{clave}", response_class=HTMLResponse)
@@ -406,7 +409,7 @@ async def api_crear(nombre: str = Form(...), categoria: str = Form(...), precio:
                     fotos: list[UploadFile] = File(default=[]), db=Depends(get_db)):
     categoria, subcategoria = catalogo.normalizar_categoria(categoria, subcategoria)
     if categoria not in CATEGORIA_NOMBRE:
-        categoria = CATEGORIAS[-1][0]
+        categoria = "otros" if "otros" in CATEGORIA_NOMBRE else CATEGORIAS[-1][0]
     if condicion not in ("nuevo", "usado"):
         condicion = "usado"
     datos = [await f.read() for f in fotos]
@@ -436,6 +439,8 @@ from .admin_extra import router as router_admin_extra  # noqa: E402
 from .pagos import router as router_pagos  # noqa: E402
 from .configuracion import router as router_configuracion  # noqa: E402
 from .facebook_catalogo import router as router_fb_catalogo  # noqa: E402  (agrega su sección en Configuración)
+from .categorias_admin import router as router_categorias  # noqa: E402
+from .portada_admin import router as router_portada  # noqa: E402
 from .metricas import router as router_metricas, router_agente as router_metricas_agente  # noqa: E402
 from .seo import router as router_seo
 from .web import ADMIN_MENU_EXTRA  # noqa: E402
@@ -445,6 +450,8 @@ app.include_router(router_admin_extra)
 app.include_router(router_pagos)
 app.include_router(router_configuracion)
 app.include_router(router_fb_catalogo)
+app.include_router(router_categorias)
+app.include_router(router_portada)
 app.include_router(router_metricas)
 app.include_router(router_metricas_agente)
 app.include_router(router_seo)

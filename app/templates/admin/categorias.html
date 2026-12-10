@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{#- Catálogo › Categorías: nombre, orden, subcategorías, si se preparan al pedir y si son para adultos. -#}
+{% block contenido %}
+<div class="res-cab"><h1>Categorías</h1></div>
+{% if ok %}<p class="ok">Guardado ✓ La tienda ya muestra los cambios.</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<p class="ad-ayuda"><b>Se prepara al pedir</b>: las gelatinas. No llevan piezas contadas, piden {{ cfg.ANTICIPACION_DIAS }} días de anticipación y ocupan el cupo del día ({{ cfg.CUPO_POR_DIA or 'sin límite' }}). Sin marcar: artículos en existencia (globos, velas, desechables…), con piezas que se agotan y entrega desde {{ cfg.ANTICIPACION_EXISTENCIA }} día{{ 's' if cfg.ANTICIPACION_EXISTENCIA != 1 }}.<br>
+<b>Subcategorías</b>: una por renglón. La dirección de la categoría no cambia al renombrarla.</p>
+<form method="post" action="/admin/categorias/guardar">
+<section class="res-bloque">
+  <table class="cat-tabla">
+    <thead><tr><th>Orden</th><th>Nombre</th><th>Subcategorías</th><th>Se prepara al pedir</th><th>Solo adultos</th><th>Productos</th><th></th></tr></thead>
+    <tbody>
+    {% for c in cats %}
+    <tr>
+      <td><input name="orden_{{ c.clave }}" type="number" value="{{ loop.index * 10 }}" class="cat-orden"></td>
+      <td><input name="nombre_{{ c.clave }}" value="{{ c.nombre }}" maxlength="60" required><br><small>/categoria/{{ c.clave }}</small></td>
+      <td><textarea name="sub_{{ c.clave }}" rows="{{ [c.sub|length, 2]|max }}" placeholder="Opcional">{% for k, n in c.sub %}{{ n }}
+{% endfor %}</textarea></td>
+      <td class="cat-c"><input type="checkbox" name="prep_{{ c.clave }}" value="1" {{ 'checked' if c.preparacion }}></td>
+      <td class="cat-c"><input type="checkbox" name="adultos_{{ c.clave }}" value="1" {{ 'checked' if c.adultos }}></td>
+      <td class="cat-c">{{ conteo.get(c.clave, 0) }}</td>
+      <td>{% if not conteo.get(c.clave) %}<label class="radio"><span><input type="checkbox" name="quitar_{{ c.clave }}" value="1"> Quitar</span></label>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    <tr class="cat-nueva">
+      <td>Nueva</td>
+      <td><input name="nueva_nombre" maxlength="60" placeholder="Ej. Pasteles"></td>
+      <td><textarea name="nueva_sub" rows="2" placeholder="Opcional"></textarea></td>
+      <td class="cat-c"><input type="checkbox" name="nueva_prep" value="1" {{ 'checked' if cfg.BAJO_PEDIDO }}></td>
+      <td></td><td></td><td></td>
+    </tr>
+    </tbody>
+  </table>
+  <p class="ad-ayuda">El orden se aplica de menor a mayor (10, 20, 30…). Para mover una categoría, cambia su número.</p>
+  <button class="btn-negro">GUARDAR</button>
+</section>
+</form>
+{% if personalizadas %}
+<form method="post" action="/admin/categorias/restablecer" onsubmit="return confirm('¿Volver a las categorías originales de la tienda?')">
+  <button class="mini">Volver a las categorías originales</button></form>
+{% endif %}
+<style>
+.cat-tabla{width:100%;border-collapse:collapse}.cat-tabla th{text-align:left;font-weight:600;font-size:13px;padding:6px;border-bottom:1px solid var(--mg-borde,#ddd)}
+.cat-tabla td{padding:8px 6px;vertical-align:top;border-bottom:1px solid var(--mg-borde,#eee)}.cat-tabla input:not([type=checkbox]),.cat-tabla textarea{width:100%;min-width:0}
+.cat-tabla small{color:#888}.cat-orden{max-width:70px}.cat-c{text-align:center}.cat-nueva td{background:#fafafa}
+@media (max-width:820px){.cat-tabla thead{display:none}.cat-tabla tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid #ddd}.cat-tabla td{border:0}}
+</style>
+{% endblock %}

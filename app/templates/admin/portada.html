@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{#- Catálogo › Portada: carruseles de la portada (de dónde salen sus productos, título, cuántos y orden). -#}
+{% block contenido %}
+<div class="res-cab"><h1>Portada</h1></div>
+{% if ok %}<p class="ok">Guardado ✓ La portada ya muestra los cambios. <a href="/" target="_blank">Ver la portada</a></p>{% endif %}
+<p class="ad-ayuda">Cada renglón es un carrusel de la portada. Elige de dónde salen sus productos (una categoría, las <b>Favoritas</b> que marcas como destacadas en cada producto, lo más nuevo o lo que tiene descuento), el título que se ve y cuántos productos muestra. Un carrusel sin productos a la venta no aparece. {% if not personalizada %}<br>Ahora la portada muestra un carrusel por categoría (lo de siempre); al guardar, se usa esta lista.{% endif %}</p>
+{% set total = filas|length + 2 %}
+<form method="post" action="/admin/portada/guardar">
+<input type="hidden" name="total" value="{{ total }}">
+<section class="res-bloque">
+  <table class="cat-tabla">
+    <thead><tr><th>Orden</th><th>Productos de</th><th>Título <small>(vacío = el de la categoría)</small></th><th>Cuántos</th><th></th></tr></thead>
+    <tbody>
+    {% for i in range(total) %}{% set s = filas[i] if i < filas|length else {} %}
+    <tr {% if not s %}class="cat-nueva"{% endif %}>
+      <td><input name="orden_{{ i }}" type="number" value="{{ (i + 1) * 10 }}" class="cat-orden"></td>
+      <td><select name="fuente_{{ i }}">{% if not s %}<option value="">— Agregar carrusel —</option>{% endif %}
+        {% for v, n in fuentes %}<option value="{{ v }}" {{ 'selected' if s and v == s.fuente }}>{{ n }}</option>{% endfor %}</select></td>
+      <td><input name="titulo_{{ i }}" value="{{ s.titulo if s else '' }}" maxlength="60" placeholder="Ej. Para cumpleaños"></td>
+      <td><select name="cuantos_{{ i }}">{% for n in cuantos %}<option value="{{ n }}" {{ 'selected' if (s.cuantos if s else 8) == n }}>{{ n }}</option>{% endfor %}</select></td>
+      <td>{% if s %}<label class="radio"><span><input type="checkbox" name="quitar_{{ i }}" value="1"> Quitar</span></label>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="ad-ayuda">El orden se aplica de menor a mayor. Para agregar más de dos carruseles, guarda y vuelve a abrir esta página.</p>
+  <button class="btn-negro">GUARDAR</button>
+</section>
+</form>
+{% if personalizada %}
+<form method="post" action="/admin/portada/restablecer" onsubmit="return confirm('¿Volver a un carrusel por categoría?')">
+  <button class="mini">Volver a un carrusel por categoría</button></form>
+{% endif %}
+<style>
+.cat-tabla{width:100%;border-collapse:collapse}.cat-tabla th{text-align:left;font-weight:600;font-size:13px;padding:6px;border-bottom:1px solid var(--mg-borde,#ddd)}
+.cat-tabla td{padding:8px 6px;vertical-align:top;border-bottom:1px solid var(--mg-borde,#eee)}.cat-tabla input:not([type=checkbox]),.cat-tabla select{width:100%;min-width:0}
+.cat-orden{max-width:70px}.cat-nueva td{background:#fafafa}
+</style>
+{% endblock %}

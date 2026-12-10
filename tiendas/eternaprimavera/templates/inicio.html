@@ -34,14 +34,12 @@
 <section class="ep-vacio"><p>Aún no hay diseños en el catálogo.</p>{% if usuario and usuario.es_admin %}<a class="ep-btn" href="/admin/nuevo">Agregar el primero</a>{% endif %}</section>
 {% else %}
 <div id="catalogo"></div>
-{% for clave, nombre in menu %}
-{% set ps = todos|selectattr('categoria', 'equalto', clave)|list %}
-{% if ps %}
-<section class="ep-sec" id="cat-{{ clave }}">
-  <h2>{{ nombre }} <a href="/categoria/{{ clave }}">Ver todo ›</a></h2>
-  <div class="ep-grid">{% for p in ps[:8] %}{{ tarjeta(p) }}{% endfor %}</div>
+{#- Carruseles de la portada: Admin › Catálogo › Portada (sin ajuste, uno por categoría) -#}
+{% for s in secciones %}
+<section class="ep-sec" id="cat-{{ s.clave }}">
+  <h2>{{ s.titulo }}{% if s.liga %} <a href="{{ s.liga }}">Ver todo ›</a>{% endif %}</h2>
+  <div class="ep-grid">{% for p in s.productos %}{{ tarjeta(p) }}{% endfor %}</div>
 </section>
-{% endif %}
 {% endfor %}
 {% endif %}
 {% endblock %}
