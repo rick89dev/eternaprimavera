@@ -11,7 +11,7 @@ TIENDA=otra PUERTO=8031 ./iniciar.sh  # otra tienda
 ```
 
 - La primera vez crea `.venv`, instala dependencias y carga el catálogo inicial de la tienda.
-- La **primera cuenta que registres** queda como administradora (en producción usa `ADMINS=` en el `.env`).
+- Clientes y administradores entran por accesos separados: clientes en `/cuenta/entrar`; administradores en `/admin/entrar` (o en `ADMIN_PATH` + `/entrar` si usas ruta secreta), con su propia sesión. Desde la tienda solo se crean clientes: un correo en `ADMINS=` del `.env` se vuelve administrador al entrar por el acceso de admin, y los demás se dan de alta en Admin › Usuarios.
 - Datos locales: `datos/<tienda>/` (base de datos y fotos). Bórrala para empezar de cero.
 
 ## Qué hay en cada tienda

@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="/static/rb.css?v={{ ASSET_V.css }}">
 </head>
 <body>
-{% if claves.gtm_id() and not (usuario and usuario.es_admin) and request.url.hostname not in ('localhost', '127.0.0.1') %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ claves.gtm_id() }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>{% endif %}
+{% if claves.gtm_id() and not admin and request.url.hostname not in ('localhost', '127.0.0.1') %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ claves.gtm_id() }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>{% endif %}
 <header class="hd" id="hd">
   <div class="hd-in">
     <div class="hd-left">
@@ -50,7 +50,7 @@
       <button aria-label="Buscar" onclick="document.body.classList.toggle('buscar-abierto');document.getElementById('q').focus()">
         <svg viewBox="0 0 24 24" width="26" height="26"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L22 22" stroke="currentColor" stroke-width="3"/></svg>
       </button>
-      <a href="{{ '/admin' if usuario and usuario.es_admin else '/cuenta' }}" aria-label="Mi cuenta" class="hd-user" title="{{ 'Hola, ' ~ usuario.primer_nombre if usuario else 'Iniciar sesión' }}">
+      <a href="{{ '/cuenta' }}" aria-label="Mi cuenta" class="hd-user" title="{{ 'Hola, ' ~ usuario.primer_nombre if usuario else 'Iniciar sesión' }}">
         <svg viewBox="0 0 24 24" width="25" height="25"><circle cx="12" cy="7" r="5" fill="currentColor"/><path d="M2 23c0-6 4.5-9 10-9s10 3 10 9z" fill="currentColor"/></svg>
         <span class="hd-user-txt">{{ usuario.primer_nombre if usuario else 'Entrar' }}</span>
       </a>
@@ -76,7 +76,7 @@
   {% endfor %}
   <a href="/nuevos">Nuevos</a><a href="/usados">Seminuevos</a><a href="/descuentos">Descuentos</a>
   <a href="/quiero-vender" class="hd-vender">Quiero vender</a>
-  {% if usuario %}<a href="/cuenta">Mi cuenta ({{ usuario.primer_nombre }})</a>{% if usuario.es_admin %}<a href="/admin">Admin</a>{% endif %}<a href="/cuenta/salir">Cerrar sesión</a>
+  {% if usuario %}<a href="/cuenta">Mi cuenta ({{ usuario.primer_nombre }})</a><a href="/cuenta/salir">Cerrar sesión</a>
   {% else %}<a href="/cuenta/entrar">Iniciar sesión</a><a href="/cuenta/registro">Crear cuenta</a>{% endif %}
 </div>
 

@@ -4,7 +4,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
-from .auth import usuario_actual
+from urllib.parse import quote
+
+from .auth import abrir_admin, admin_actual, cerrar_admin, es_admin_configurado, verificar
 from . import catalogo
 from datetime import datetime
 
@@ -15,12 +17,52 @@ router = APIRouter(prefix="/admin")
 
 
 def solo_admin(request: Request, db=Depends(get_db)) -> Usuario:
-    u = usuario_actual(request, db)
+    """Solo con la sesión de administrador (la de clientes no sirve aquí)."""
+    u = admin_actual(request, db)
     if not u:
-        raise HTTPException(303, headers={"Location": "/cuenta/entrar?siguiente=/admin"})
-    if not u.es_admin:
-        raise HTTPException(403, "Solo administradores")
+        destino = request.url.path if request.method == "GET" else "/admin"
+        raise HTTPException(303, headers={"Location": f"/admin/entrar?siguiente={quote(destino)}"})
     return u
+
+
+# ---------------------------------------------------------------- acceso de administradores
+def _siguiente_admin(s: str) -> str:
+    """Solo páginas del admin. Con ruta secreta, el formulario trae /panel-.../x: se regresa a /admin/x."""
+    from . import config
+    publica = config.ADMIN_PATH.rstrip("/")
+    if publica and publica != "/admin" and (s == publica or s.startswith(publica + "/")):
+        s = "/admin" + s[len(publica):]
+    return s if s.startswith("/admin") and not s.startswith("//") else "/admin"
+
+
+@router.get("/entrar", response_class=HTMLResponse)
+def entrar_form(request: Request, siguiente: str = "/admin", db=Depends(get_db)):
+    if admin_actual(request, db):
+        return RedirectResponse(_siguiente_admin(siguiente), 303)
+    return render(request, "admin/entrar.html", siguiente=siguiente, error="", email="")
+
+
+@router.post("/entrar")
+def entrar(request: Request, email: str = Form(...), clave: str = Form(...), siguiente: str = Form("/admin"),
+           db=Depends(get_db)):
+    email = email.strip().lower()
+    u = db.scalar(select(Usuario).where(Usuario.email == email))
+    ok = bool(u and u.activo and verificar(clave, u.password))
+    if ok and not u.es_admin and es_admin_configurado(email):
+        u.rol = "admin"   # correo en ADMINS del .env: se vuelve administrador
+        db.commit()
+    if not ok or not u.es_admin:
+        return render(request, "admin/entrar.html", siguiente=siguiente, email=email,
+                      error="Correo o contraseña incorrectos, o la cuenta no es de administrador.", status_code=400)
+    request.session.pop("uid", None)   # el acceso de admin no comparte sesión con el de cliente
+    abrir_admin(request, u)
+    return RedirectResponse(_siguiente_admin(siguiente), 303)
+
+
+@router.get("/salir")
+def salir(request: Request):
+    cerrar_admin(request)
+    return RedirectResponse("/admin/entrar", 303)
 
 
 # ---------------------------------------------------------------- pedidos

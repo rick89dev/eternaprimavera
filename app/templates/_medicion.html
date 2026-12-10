@@ -2,7 +2,7 @@
     Copiado de ReyBasar. No se cuenta a quien entra como administrador. En localhost no se manda nada: los eventos
     salen en la consola del navegador. rbEvento() manda cada evento a GA4 (gtag), al Pixel, a Clarity y al dataLayer de GTM. -#}
 {% set ga_local = request.url.hostname in ('localhost', '127.0.0.1') %}
-{% set medir = ga_local or not (usuario and usuario.es_admin) %}
+{% set medir = ga_local or not admin %}
 {% set ga = claves.ga_id() if medir else '' %}{% set gtm = claves.gtm_id() if medir else '' %}
 {% set px = claves.pixel_id() if medir else '' %}{% set cl = claves.clarity_id() if medir else '' %}
 {% if claves.verificacion() and request.url.path == '/' %}<meta name="google-site-verification" content="{{ claves.verificacion() }}">{% endif %}

@@ -4,7 +4,7 @@
 <section class="acceso">
   <form method="post" action="/cuenta/entrar" class="acceso-caja">
     <h1>Iniciar sesión</h1>
-    <p class="acceso-sub">Clientes y administradores entran aquí.</p>
+    <p class="acceso-sub">Entra a tu cuenta para pedir más rápido y ver tus pedidos.</p>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <input type="hidden" name="siguiente" value="{{ siguiente }}">
     <label>Correo<input name="email" type="email" required autocomplete="email" value="{{ email }}"></label>

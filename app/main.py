@@ -178,17 +178,8 @@ async def no_encontrado(request: Request, exc):
 
 # ---------------------------------------------------------------- admin
 def admin_requerido(request: Request, db=Depends(get_db)):
-    u = usuario_actual(request, db)
-    if not u:
-        raise HTTPException(303, headers={"Location": "/cuenta/entrar?siguiente=/admin"})
-    if not u.es_admin:
-        raise HTTPException(403, "Solo administradores")
-    return u
-
-
-@app.get("/admin/entrar")
-def entrar_viejo():
-    return RedirectResponse("/cuenta/entrar?siguiente=/admin", 303)
+    from .admin_extra import solo_admin
+    return solo_admin(request, db)
 
 
 @app.get("/admin", response_class=HTMLResponse, dependencies=[Depends(admin_requerido)])

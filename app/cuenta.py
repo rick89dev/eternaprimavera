@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from . import catalogo, config
-from .auth import hashear, rol_inicial, usuario_actual, verificar
+from .auth import hashear, usuario_actual, verificar
 from .db import Pedido, PedidoItem, Producto, Usuario
 from .web import get_db, o404, pesos, render
 
@@ -46,14 +46,12 @@ def entrar(request: Request, email: str = Form(...), clave: str = Form(...),
            siguiente: str = Form("/cuenta"), db=Depends(get_db)):
     email = email.strip().lower()
     u = db.scalar(select(Usuario).where(Usuario.email == email))
-    if not u or not u.activo or not verificar(clave, u.password):
+    # Las cuentas de administrador no entran por aquí: tienen su propio acceso
+    if not u or not u.activo or u.es_admin or not verificar(clave, u.password):
         return render(request, "cuenta/entrar.html", siguiente=siguiente, email=email,
                       error="Correo o contraseña incorrectos.", status_code=400)
     request.session["uid"] = u.id
-    destino = _siguiente(siguiente)
-    if destino == "/cuenta" and u.es_admin:
-        destino = "/admin"
-    return RedirectResponse(destino, 303)
+    return RedirectResponse(_siguiente(siguiente), 303)
 
 
 @router.get("/cuenta/registro", response_class=HTMLResponse)
@@ -86,19 +84,16 @@ def registro(request: Request, nombre: str = Form(...), email: str = Form(...), 
         return render(request, "cuenta/registro.html", siguiente=siguiente, error=error, datos=datos,
                       status_code=400)
     u = Usuario(nombre=nombre.strip(), email=email, telefono=_telefono(telefono), password=hashear(clave),
-                rol=rol_inicial(db, email))
+                rol="cliente")   # desde la tienda solo se crean clientes; los admins, en Admin › Usuarios
     db.add(u)
     db.commit()
     request.session["uid"] = u.id
-    destino = _siguiente(siguiente)
-    if destino == "/cuenta" and u.es_admin:
-        destino = "/admin?bienvenida=1"
-    return RedirectResponse(destino, 303)
+    return RedirectResponse(_siguiente(siguiente), 303)
 
 
 @router.get("/cuenta/salir")
 def salir(request: Request):
-    request.session.clear()
+    request.session.pop("uid", None)   # cierra solo la sesión de cliente
     return RedirectResponse("/", 303)
 
 
@@ -127,7 +122,7 @@ def guardar_cuenta(request: Request, nombre: str = Form(...), telefono: str = Fo
 def ver_pedido(request: Request, pid: int, nuevo: int = 0, u: Usuario = Depends(requiere_usuario),
                db=Depends(get_db)):
     p = o404(db.get(Pedido, pid))
-    if p.usuario_id != u.id and not u.es_admin:
+    if p.usuario_id != u.id:
         raise HTTPException(404)
     return render(request, "cuenta/pedido.html", p=p, nuevo=nuevo, wa=mensaje_whatsapp(p))
 

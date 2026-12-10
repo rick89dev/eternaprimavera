@@ -53,7 +53,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')mgGrupo(null)});
     <div class="mg-top-der">
       <a href="/" target="_blank">{{ icono('tienda') }}<span>Ver tienda</span></a>
       {% if usuario %}<span class="mg-yo">{{ icono('usuarios') }}<span>{{ usuario.primer_nombre }}</span></span>{% endif %}
-      <a href="/cuenta/salir">{{ icono('salir') }}<span>Salir</span></a>
+      <a href="/admin/salir">{{ icono('salir') }}<span>Salir</span></a>
     </div>
   </header>
   <main class="ad-main">{% block contenido %}{% endblock %}</main>

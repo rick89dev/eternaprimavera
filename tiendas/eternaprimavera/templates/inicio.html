@@ -31,7 +31,7 @@
 </section>
 
 {% if not hay_productos %}
-<section class="ep-vacio"><p>Aún no hay diseños en el catálogo.</p>{% if usuario and usuario.es_admin %}<a class="ep-btn" href="/admin/nuevo">Agregar el primero</a>{% endif %}</section>
+<section class="ep-vacio"><p>Aún no hay diseños en el catálogo.</p>{% if admin %}<a class="ep-btn" href="/admin/nuevo">Agregar el primero</a>{% endif %}</section>
 {% else %}
 <div id="catalogo"></div>
 {#- Carruseles de la portada: Admin › Catálogo › Portada (sin ajuste, uno por categoría) -#}

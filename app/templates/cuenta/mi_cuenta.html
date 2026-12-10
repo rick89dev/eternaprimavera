@@ -4,7 +4,7 @@
 <section class="cuenta">
   <div class="cuenta-cab">
     <h1>Hola, {{ u.primer_nombre }}</h1>
-    <div>{% if u.es_admin %}<a href="/admin" class="btn-negro">IR AL ADMIN</a>{% endif %}
+    <div>
       <a href="/cuenta/salir" class="btn-negro-borde">CERRAR SESIÓN</a></div>
   </div>
   {% if ok %}<p class="ok">Datos guardados ✓</p>{% endif %}

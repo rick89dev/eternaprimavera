@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="/tienda/tienda.css?v={{ ASSET_V.tcss }}">
 </head>
 <body class="ep">
-{% if claves.gtm_id() and not (usuario and usuario.es_admin) and request.url.hostname not in ('localhost', '127.0.0.1') %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ claves.gtm_id() }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>{% endif %}
+{% if claves.gtm_id() and not admin and request.url.hostname not in ('localhost', '127.0.0.1') %}<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ claves.gtm_id() }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>{% endif %}
 <header class="ep-hd">
   <div class="ep-hd-in">
     <button class="ep-burger" aria-label="Abrir menú" aria-controls="epMenu" onclick="epMenu(true)">
@@ -38,7 +38,7 @@
       <input name="q" placeholder="Buscar un diseño…" value="{{ q or '' }}" autocomplete="off" aria-label="Buscar">
     </form>
     <nav class="ep-iconos">
-      <a href="{{ '/admin' if usuario and usuario.es_admin else '/cuenta' }}" class="ep-cuenta" title="{{ 'Hola, ' ~ usuario.primer_nombre if usuario else 'Mi cuenta' }}">
+      <a href="{{ '/cuenta' }}" class="ep-cuenta" title="{{ 'Hola, ' ~ usuario.primer_nombre if usuario else 'Mi cuenta' }}">
         <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 21c.8-4.4 4.2-6.6 8.5-6.6s7.7 2.2 8.5 6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>{{ usuario.primer_nombre if usuario else 'Entrar' }}</span>
       </a>
@@ -78,7 +78,6 @@
     <a href="/carrito">🛒 Mi carrito <span class="ep-mm-n" id="cartN2" hidden></span></a>
     {% if usuario %}
     <a href="/cuenta">👤 Mi cuenta ({{ usuario.primer_nombre }})</a>
-    {% if usuario.es_admin %}<a href="/admin">⚙️ Administrar tienda</a>{% endif %}
     <a href="/cuenta/salir">↩︎ Cerrar sesión</a>
     {% else %}
     <a href="/cuenta/entrar">👤 Iniciar sesión</a>

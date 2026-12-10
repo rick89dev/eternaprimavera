@@ -7,7 +7,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from sqlalchemy import func, select
 
 from . import claves, config
-from .auth import usuario_actual
+from .auth import admin_actual, usuario_actual
 from .config import BASE_DIR, CATEGORIAS, SUBCATEGORIAS
 from .db import Producto, SessionLocal
 
@@ -140,7 +140,10 @@ def edad_confirmada(request: Request) -> bool:
 def render(request: Request, nombre: str, status_code: int = 200, **ctx):
     db = SessionLocal()
     try:
-        ctx.setdefault("usuario", usuario_actual(request, db))
+        # Dos sesiones aparte: "admin" (administrador) y "usuario" (cliente). En el admin, usuario = el admin.
+        admin = admin_actual(request, db)
+        ctx.setdefault("admin", admin)
+        ctx.setdefault("usuario", admin if request.url.path.startswith("/admin") else usuario_actual(request, db))
         ctx.setdefault("menu", menu_categorias(db))
         ctx.setdefault("menu_foto", menu_fotos(db))
         _refrescar_versiones()
