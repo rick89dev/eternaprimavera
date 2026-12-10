@@ -109,8 +109,24 @@ def lista(request: Request, ok: str = "", error: str = "", yo: Usuario = Depends
                   mes=resumen(db, hoy.replace(day=1), hoy))
 
 
+def cantidad_compra(unidad_insumo: str, cantidad, medida, medida_unidad: str) -> tuple[float | None, str]:
+    """Total que entra a la existencia, en la unidad del insumo. Si se da la "cantidad o medida por unidad",
+    cantidad = cuántos empaques (5 bolsas de 120 g → 600 g; 3 cajas de 750 ml → 2.25 litros)."""
+    cant, med = numero(cantidad), numero(medida)
+    if not cant or cant <= 0:
+        return None, ""
+    if not med or med <= 0:
+        return cant, ""
+    if medida_unidad not in unidades_receta(unidad_insumo):
+        medida_unidad = unidad_insumo
+    total = cant * convertir(med, medida_unidad, unidad_insumo)
+    nom = dict(UNIDADES_INSUMO).get(medida_unidad, medida_unidad) if med != 1 else medida_unidad
+    return round(total, 4), f"{cant:g} × {med:g} {nom}"
+
+
 @router.post("/insumos")
 def crear(nombre: str = Form(...), unidad: str = Form("pieza"), cantidad: str = Form(""), costo: str = Form(""),
+          medida: str = Form(""), medida_unidad: str = Form(""),
           minimo: str = Form(""), yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
     nombre = " ".join(nombre.split())[:120]
     if not nombre:
@@ -120,18 +136,21 @@ def crear(nombre: str = Form(...), unidad: str = Form("pieza"), cantidad: str = 
     ins = Insumo(nombre=nombre, unidad=unidad, minimo=max(numero(minimo) or 0, 0))
     db.add(ins)
     db.flush()
-    cant, pesos = numero(cantidad), numero(costo)
+    (cant, detalle), pesos = cantidad_compra(unidad, cantidad, medida, medida_unidad), numero(costo)
     if cant and cant > 0:
-        _mover(db, ins, "compra", cant, costo=max(pesos or 0, 0), nota="Primera compra", quien=yo.primer_nombre)
+        _mover(db, ins, "compra", cant, costo=max(pesos or 0, 0), nota=" · ".join(x for x in ("Primera compra", detalle) if x),
+               quien=yo.primer_nombre)
     db.commit()
     return _volver("/admin/insumos", ok="creado")
 
 
 @router.post("/insumos/{iid}/compra")
 def compra(iid: int, cantidad: str = Form(""), costo: str = Form(""), nota: str = Form(""), volver: str = Form(""),
+           medida: str = Form(""), medida_unidad: str = Form(""),
            yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
     ins = o404(db.get(Insumo, iid))
-    cant, pesos = numero(cantidad), numero(costo)
+    (cant, detalle), pesos = cantidad_compra(ins.unidad, cantidad, medida, medida_unidad), numero(costo)
+    nota = " · ".join(x for x in (detalle, nota.strip()) if x)
     destino = f"/admin/insumos/{iid}" if volver == "ficha" else "/admin/insumos"
     if not cant or cant <= 0 or pesos is None or pesos < 0:
         return _volver(destino, error="Escribe cuánto compraste y cuánto pagaste en total.")

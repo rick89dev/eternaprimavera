@@ -1,5 +1,9 @@
 {% extends "admin/base.html" %}
 {#- Insumos: ingredientes y materiales (app/insumos.py). Costo por unidad = promedio de lo comprado. -#}
+{%- macro medida(unidad, nombre_sel='medida_unidad') -%}
+{%- set ops = {'litro': ['ml','litro'], 'ml': ['ml','litro'], 'g': ['g','kg'], 'kg': ['g','kg']}.get(unidad, [unidad]) -%}
+<select name="{{ nombre_sel }}" class="ins-med-u">{% for u in ops %}<option value="{{ u }}">{{ {'litro':'litros','ml':'ml','g':'gramos','kg':'kg','pieza':'piezas','paquete':'paquetes','sobre':'sobres','caja':'cajas'}.get(u, u) }}</option>{% endfor %}</select>
+{%- endmacro %}
 {% block contenido %}
 {% set avisos = {'creado': 'Insumo agregado ✓', 'compra': 'Compra registrada ✓ Se sumó a la existencia.', 'archivado': 'Insumo archivado.'} %}
 {% if ok in avisos %}<p class="ok">{{ avisos[ok] }}</p>{% endif %}
@@ -18,7 +22,7 @@
   <h2>Tus insumos</h2>
   {% if insumos %}
   <table class="ins-tabla">
-    <thead><tr><th>Insumo</th><th>Hay</th><th>Costo por unidad</th><th>Valor</th><th>Registrar compra</th></tr></thead>
+    <thead><tr><th>Insumo</th><th>Hay</th><th>Costo por unidad</th><th>Valor</th><th>Registrar compra <small>(cuántos · medida de cada uno, opcional · pagaste)</small></th></tr></thead>
     <tbody>{% for i in insumos %}
     <tr>
       <td><a href="/admin/insumos/{{ i.id }}"><b>{{ i.nombre }}</b></a></td>
@@ -26,7 +30,8 @@
       <td>{{ '$%.2f'|format(i.costo_promedio) }} / {{ i.unidad }}</td>
       <td>{{ '$%.2f'|format(i.valor) }}</td>
       <td><form method="post" action="/admin/insumos/{{ i.id }}/compra" class="ins-compra">
-        <input name="cantidad" inputmode="decimal" placeholder="Cantidad" required>
+        <input name="cantidad" inputmode="decimal" placeholder="Cuántos" required title="Cuántos compraste (bolsas, cajas…) o la cantidad total">
+        <input name="medida" inputmode="decimal" placeholder="c/u" title="Cantidad o medida por unidad (opcional): 120 si cada bolsa trae 120 gramos">{{ medida(i.unidad) }}
         <input name="costo" inputmode="decimal" placeholder="Pagaste $" required>
         <button class="mini">Sumar</button></form></td>
     </tr>
@@ -39,14 +44,22 @@
   <h2>Nuevo insumo</h2>
   <form method="post" action="/admin/insumos" class="ins-nuevo">
     <label>Nombre<input name="nombre" required maxlength="120" placeholder="Ej. Leche entera"></label>
-    <label>Unidad<select name="unidad">{% for k, n in unidades %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
-    <label>Cantidad comprada<input name="cantidad" inputmode="decimal" placeholder="Ej. 5"></label>
+    <label>Se mide en<select name="unidad" id="nuevaUnidad">{% for k, n in unidades %}<option value="{{ k }}">{{ n }}</option>{% endfor %}</select></label>
+    <label>Cuántos compraste<input name="cantidad" inputmode="decimal" placeholder="Ej. 5 bolsas"></label>
+    <label>Cantidad o medida por unidad <small>(opcional)</small><span class="ins-med"><input name="medida" inputmode="decimal" placeholder="Ej. 120"><select name="medida_unidad" id="nuevaMedidaU"></select></span></label>
     <label>Pagaste en total<input name="costo" inputmode="decimal" placeholder="Ej. 100"></label>
     <label>Avisar si quedan<input name="minimo" inputmode="decimal" placeholder="Ej. 1"></label>
     <button class="btn-negro">AGREGAR</button>
   </form>
 </section>
+<p class="ad-ayuda" style="margin-top:8px">Ejemplo: grenetina que se mide en <b>gramos</b>; compraste <b>5</b> bolsas de <b>120</b> gramos → quedan 600 gramos. Leche en <b>litros</b>; 3 cajas de <b>750 ml</b> → 2.25 litros. Así lo que sobra suelto se sigue contando.</p>
+<script>
+(function(){const u=document.getElementById('nuevaUnidad'), m=document.getElementById('nuevaMedidaU'); if(!u||!m)return;
+  const OPS={litro:['ml','litro'],ml:['ml','litro'],g:['g','kg'],kg:['g','kg']}, NOM={litro:'litros',ml:'ml',g:'gramos',kg:'kg',pieza:'piezas',paquete:'paquetes',sobre:'sobres',caja:'cajas'};
+  const pinta=()=>{m.innerHTML=(OPS[u.value]||[u.value]).map(x=>`<option value="${x}">${NOM[x]||x}</option>`).join('')}; u.addEventListener('change',pinta); pinta();})();
+</script>
 <style>
+.ins-med{display:flex;gap:6px}.ins-med input{flex:1;min-width:0}.ins-compra select{padding:6px}
 .ins-tabla{width:100%;border-collapse:collapse}.ins-tabla th,.ins-tabla td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--mg-borde,#eee);vertical-align:middle}.ins-tabla th{font-size:13px}
 .ins-bajo{color:#c0392b;font-weight:600}.ins-compra{display:flex;gap:6px}.ins-compra input{width:90px;padding:6px}
 .ins-nuevo{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}.ins-nuevo label{display:grid;gap:4px;font-weight:600;font-size:13px}.ins-nuevo input,.ins-nuevo select{padding:8px;min-width:0}
