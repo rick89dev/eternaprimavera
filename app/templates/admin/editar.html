@@ -72,7 +72,7 @@
     {% if insumos_receta %}
     <p class="ad-ayuda rec-ayuda">Anota los insumos que usaste y cuántas piezas fabricaste con ellos. Por ejemplo: con 2 litros de leche, 4 sobres y 10 vasos <b>fabricaste 10</b> gelatinas de vaso; para una gelatina grande, <b>1</b>. El costo de los insumos se divide entre las piezas fabricadas. Puedes escribir gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, los insumos usados se llenan solos en proporción a las piezas pedidas.</p>
     <label class="rec-rinde">Piezas fabricadas con estos insumos <input name="r_rinde" id="recRinde" type="number" min="1" step="1" value="{{ rinde or 1 }}"></label>
-    {% set total = (receta|length if receta else 0) + 4 %}
+    {% set total = (receta|length if receta else 0) + 1 %}
     <input type="hidden" name="r_total" value="{{ total }}">
     {% for i in range(total) %}{% set r = receta[i] if receta and i < receta|length else none %}
     <div class="rec-renglon">
@@ -82,6 +82,7 @@
       <select name="r_unidad_{{ i }}" id="rU{{ i }}" data-actual="{{ r.unidad if r else '' }}" class="rec-uni"></select>
     </div>
     {% endfor %}
+    <button type="button" class="mini rec-mas" data-fila=".rec-renglon" onclick="renglonMas(this, window.recetaRenglon)">+ Agregar insumo</button>
     <p class="rec-costo">Costo de los insumos: <b id="recTotal">{{ '$%.2f'|format(costo_total_receta or 0) }}</b> · costo por pieza: <b id="recCosto">{{ '$%.2f'|format(costo_receta or 0) }}</b> <span id="recGana"></span> <small>(al costo promedio de tus insumos)</small></p>
     {% else %}<p class="ad-ayuda rec-ayuda">Para armar la receta, primero da de alta tus ingredientes y materiales en <a href="/admin/insumos">Insumos</a> (por ejemplo: leche, 5 litros, $100). Después regresa aquí.</p>{% endif %}
   </fieldset>
@@ -190,14 +191,29 @@ boton.addEventListener('click',llenarIA);
     const el=document.getElementById('recCosto'); if(!el)return; document.getElementById('recTotal').textContent=pesos(t);
     const n=Math.max(parseInt(document.getElementById('recRinde').value)||1,1); t=t/n; el.textContent=pesos(t);
     const pr=parseFloat((document.getElementById('fPrecio')||{}).value); document.getElementById('recGana').textContent=isNaN(pr)?'':`· precio ${pesos(pr)} · ganas ${pesos(pr-t)}`;};
-  document.querySelectorAll('.rec-ins').forEach(s=>{
+  const liga=s=>{
     const u=document.getElementById('rU'+s.dataset.i);
     const pinta=()=>{const o=s.selectedOptions[0], us=(o&&o.dataset.unidades||'').split(',').filter(Boolean), antes=u.value||u.dataset.actual;
       u.innerHTML=us.map(x=>`<option value="${x}" ${x===antes?'selected':''}>${NOM[x]||x}</option>`).join(''); costo();};
     s.addEventListener('change',pinta); pinta();
-  });
+  };
+  document.querySelectorAll('.rec-ins').forEach(liga);
+  window.recetaRenglon=(fila,n)=>{liga(fila.querySelector('.rec-ins')); fila.querySelectorAll('.rec-cant,.rec-uni').forEach(e=>e.addEventListener('input',costo));
+    const t=document.querySelector('[name=r_total]'); if(t)t.value=n+1; costo();};
   document.querySelectorAll('.rec-cant,.rec-uni,#fPrecio,#recRinde').forEach(e=>e.addEventListener('input',costo)); costo();
 })();
 </script>
-<style>#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-rinde{display:flex;align-items:center;gap:8px;font-weight:600}.rec-rinde input{width:90px;padding:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
+<script>
+// "+ Agregar insumo": copia el último renglón vacío con el siguiente número (insumo_3, cantidad_3…)
+window.renglonMas = window.renglonMas || function(btn, despues){
+  const filas=btn.closest('form, fieldset').querySelectorAll(btn.dataset.fila), ult=filas[filas.length-1], n=filas.length;
+  const nueva=ult.cloneNode(true);
+  nueva.querySelectorAll('[name]').forEach(e=>{e.name=e.name.replace(/_\d+$/,'_'+n); if(e.tagName==='SELECT')e.selectedIndex=0; else e.value=''; e.placeholder=(e.placeholder||'').replace(/ en .*$/,'');});
+  nueva.querySelectorAll('[id]').forEach(e=>e.id=e.id.replace(/\d+$/,n));
+  nueva.querySelectorAll('[data-i]').forEach(e=>e.dataset.i=n);
+  nueva.querySelectorAll('[data-actual]').forEach(e=>e.dataset.actual='');
+  ult.after(nueva); if(despues)despues(nueva, n); nueva.querySelector('select,input').focus();
+};
+</script>
+<style>.rec-mas{justify-self:start}#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-rinde{display:flex;align-items:center;gap:8px;font-weight:600}.rec-rinde input{width:90px;padding:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
 {% endblock %}

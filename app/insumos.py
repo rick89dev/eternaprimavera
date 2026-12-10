@@ -216,7 +216,7 @@ async def usar_en_pedido(request: Request, pid: int, yo: Usuario = Depends(solo_
     p = o404(db.get(Pedido, pid))
     f = await request.form()
     hechos, errores = 0, []
-    for i in range(40):
+    for i in range(100):
         iid, cant = str(f.get(f"insumo_{i}", "")), numero(f.get(f"cantidad_{i}"))
         if not iid:
             continue
@@ -314,7 +314,7 @@ def guardar_receta_form(db, pid: int, f) -> None:
         db.delete(r)
     db.flush()
     vistos = set()
-    for i in range(int(str(f.get("r_total", "0")) or 0)):
+    for i in range(min(int(str(f.get("r_total", "0")) or 0), 100)):
         iid, cant, unidad = str(f.get(f"r_insumo_{i}", "")), numero(f.get(f"r_cantidad_{i}")), str(f.get(f"r_unidad_{i}", ""))
         ins = db.get(Insumo, int(iid)) if iid.isdigit() else None
         if not ins or not cant or cant <= 0 or ins.id in vistos:
