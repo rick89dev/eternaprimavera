@@ -64,6 +64,26 @@
     <label id="campoVendedor">Vendedor (consignación)<input name="vendedor" value="{{ p.vendedor if p else '' }}" placeholder="Nombre y teléfono"></label>
     <div class="calc-margen" id="calcMargen"></div>
   </fieldset>
+  {#- Receta: lo que lleva UNA pieza (app/insumos.py). Solo para lo que se prepara; al preparar un pedido se
+      precargan con esto los insumos usados. Se guarda junto con el producto. -#}
+  <fieldset class="ancho precios" id="campoReceta" {% if not prep %}style="display:none"{% endif %}>
+    <legend>Receta: insumos de una pieza</legend>
+    {% if ok == 'receta' %}<p class="ok">Receta guardada ✓</p>{% endif %}
+    {% if insumos_receta %}
+    <p class="ad-ayuda rec-ayuda">Lo que lleva <b>una</b> pieza: por ejemplo 250 ml de leche, 1 sobre de gelatina, 1 vaso. Puedes escribirla en gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, los insumos usados se llenan solos con esta receta.</p>
+    {% set total = (receta|length if receta else 0) + 4 %}
+    <input type="hidden" name="r_total" value="{{ total }}">
+    {% for i in range(total) %}{% set r = receta[i] if receta and i < receta|length else none %}
+    <div class="rec-renglon">
+      <select name="r_insumo_{{ i }}" data-i="{{ i }}" class="rec-ins"><option value="">— Insumo —</option>
+        {% for ins, us in insumos_receta %}<option value="{{ ins.id }}" data-unidades="{{ us|join(',') }}" data-costo="{{ ins.costo_promedio }}" data-base="{{ ins.unidad }}" {{ 'selected' if r and r.insumo_id == ins.id }}>{{ ins.nombre }}</option>{% endfor %}</select>
+      <input name="r_cantidad_{{ i }}" inputmode="decimal" placeholder="Cantidad" value="{{ '%g'|format(r.cantidad) if r else '' }}" class="rec-cant">
+      <select name="r_unidad_{{ i }}" id="rU{{ i }}" data-actual="{{ r.unidad if r else '' }}" class="rec-uni"></select>
+    </div>
+    {% endfor %}
+    <p class="rec-costo">Costo de una pieza según la receta: <b id="recCosto">{{ '$%.2f'|format(costo_receta or 0) }}</b> <span id="recGana"></span> <small>(al costo promedio de tus insumos)</small></p>
+    {% else %}<p class="ad-ayuda rec-ayuda">Para armar la receta, primero da de alta tus ingredientes y materiales en <a href="/admin/insumos">Insumos</a> (por ejemplo: leche, 5 litros, $100). Después regresa aquí.</p>{% endif %}
+  </fieldset>
   <label class="ancho">Descripción corta <small>(aparece en la tarjeta y arriba de la ficha)</small><input name="resumen" maxlength="250" value="{{ p.resumen if p else '' }}" placeholder="Una frase que antoje"></label>
   <label class="ancho">Descripción larga<textarea name="descripcion" rows="5">{{ p.descripcion if p else '' }}</textarea></label>
   <label class="ancho">Detalles <small>(uno por renglón, formato <code>Clave: valor</code>)</small><textarea name="detalles" rows="3" placeholder="Sabor: Fresa con leche&#10;Presentación: Rosca en base de plástico">{{ p.detalles if p else '' }}</textarea></label>
@@ -73,42 +93,6 @@
   </div>
   <button class="btn-negro">GUARDAR</button>
 </form>
-{% if p and p.se_prepara %}
-{#- Receta: lo que lleva UNA pieza (app/insumos.py). Al preparar un pedido se precarga lo usado con esto. -#}
-<section class="ventas" id="receta">
-  <h2>Receta (insumos de una pieza)</h2>
-  {% if ok == 'receta' %}<p class="ok">Receta guardada ✓</p>{% endif %}
-  {% if insumos_receta %}
-  <p class="ad-ayuda">Lo que lleva <b>una</b> {{ p.nombre|lower }}: por ejemplo 250 ml de leche, 1 sobre de gelatina, 1 vaso. Puedes escribirla en gramos o mililitros aunque el insumo se compre por kilo o litro. Al preparar un pedido, lo usado se llena solo con esta receta (y lo puedes ajustar).</p>
-  {% set total = receta|length + 3 %}
-  <form method="post" action="/admin/producto/{{ p.id }}/receta" class="rec-form">
-    <input type="hidden" name="total" value="{{ total }}">
-    {% for i in range(total) %}{% set r = receta[i] if i < receta|length else none %}
-    <div class="rec-renglon">
-      <select name="r_insumo_{{ i }}" data-i="{{ i }}" class="rec-ins"><option value="">— Insumo —</option>
-        {% for ins, us in insumos_receta %}<option value="{{ ins.id }}" data-unidades="{{ us|join(',') }}" {{ 'selected' if r and r.insumo_id == ins.id }}>{{ ins.nombre }}</option>{% endfor %}</select>
-      <input name="r_cantidad_{{ i }}" inputmode="decimal" placeholder="Cantidad" value="{{ '%g'|format(r.cantidad) if r else '' }}">
-      <select name="r_unidad_{{ i }}" id="rU{{ i }}" data-actual="{{ r.unidad if r else '' }}"></select>
-    </div>
-    {% endfor %}
-    <p class="rec-costo">Costo de una pieza según la receta: <b>{{ '$%.2f'|format(costo_receta) }}</b>{% if p.precio %} · precio {{ p.precio|pesos }} · ganas <b>{{ '$%.2f'|format(p.precio - costo_receta) }}</b>{% endif %} <small>(al costo promedio de hoy; se actualiza al guardar)</small></p>
-    <button class="btn-negro">GUARDAR RECETA</button>
-  </form>
-  <script>
-  (function(){
-    const NOM={litro:'litros',ml:'ml',kg:'kg',g:'gramos',pieza:'piezas',paquete:'paquetes',sobre:'sobres',caja:'cajas'};
-    document.querySelectorAll('.rec-ins').forEach(s=>{
-      const u=document.getElementById('rU'+s.dataset.i);
-      const pinta=()=>{const o=s.selectedOptions[0], us=(o&&o.dataset.unidades||'').split(',').filter(Boolean), antes=u.value||u.dataset.actual;
-        u.innerHTML=us.map(x=>`<option value="${x}" ${x===antes?'selected':''}>${NOM[x]||x}</option>`).join('');};
-      s.addEventListener('change',pinta); pinta();
-    });
-  })();
-  </script>
-  {% else %}<p class="ad-ayuda">Para armar la receta, primero da de alta tus ingredientes y materiales en <a href="/admin/insumos">Insumos</a>.</p>{% endif %}
-</section>
-<style>.rec-form{display:grid;gap:8px}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}.rec-costo{margin:6px 0}</style>
-{% endif %}
 {% if p %}
 <section class="ventas" id="ventas">
   <h2>Ventas</h2>
@@ -140,6 +124,7 @@ const PREP={{ cfg.CATEGORIAS_PREPARACION|list|tojson }}, prep=()=>PREP.includes(
 function calc(){
   const consigna=o.value==='consigna', hace=prep();
   $('campoPiezas').style.display=hace?'none':'';
+  if($('campoReceta')) $('campoReceta').style.display=hace?'':'none';
   $('lPrecios').textContent=hace?'Precio':'Precio e inventario';
   $('tCosto').textContent=hace?'Me cuesta hacer cada una':'Pagué por pieza';
   $('campoVendedor').style.display=consigna?'':'none';
@@ -193,4 +178,24 @@ fotos.addEventListener('change',()=>{
 });
 boton.addEventListener('click',llenarIA);
 </script>
+<script>
+// Receta: unidades que se pueden usar para cada insumo y costo de una pieza en vivo
+(function(){
+  const NOM={litro:'litros',ml:'ml',kg:'kg',g:'gramos',pieza:'piezas',paquete:'paquetes',sobre:'sobres',caja:'cajas'};
+  const F={litro:1000,ml:1,kg:1000,g:1}, pesos=n=>'$'+n.toFixed(2);
+  const costo=()=>{let t=0;document.querySelectorAll('.rec-renglon').forEach(r=>{const o=r.querySelector('.rec-ins').selectedOptions[0];
+    const c=parseFloat((r.querySelector('.rec-cant').value||'').replace(',','.')), u=r.querySelector('.rec-uni').value;
+    if(!o||!o.value||isNaN(c))return; const base=o.dataset.base, f=(F[u]&&F[base])?F[u]/F[base]:1; t+=c*f*parseFloat(o.dataset.costo||0);});
+    const el=document.getElementById('recCosto'); if(!el)return; el.textContent=pesos(t);
+    const pr=parseFloat((document.getElementById('fPrecio')||{}).value); document.getElementById('recGana').textContent=isNaN(pr)?'':`· precio ${pesos(pr)} · ganas ${pesos(pr-t)}`;};
+  document.querySelectorAll('.rec-ins').forEach(s=>{
+    const u=document.getElementById('rU'+s.dataset.i);
+    const pinta=()=>{const o=s.selectedOptions[0], us=(o&&o.dataset.unidades||'').split(',').filter(Boolean), antes=u.value||u.dataset.actual;
+      u.innerHTML=us.map(x=>`<option value="${x}" ${x===antes?'selected':''}>${NOM[x]||x}</option>`).join(''); costo();};
+    s.addEventListener('change',pinta); pinta();
+  });
+  document.querySelectorAll('.rec-cant,.rec-uni,#fPrecio').forEach(e=>e.addEventListener('input',costo)); costo();
+})();
+</script>
+<style>#campoReceta{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}#campoReceta .rec-ayuda,#campoReceta .rec-costo,#campoReceta .ok{margin:0}.rec-renglon{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.rec-renglon select,.rec-renglon input{padding:8px;min-width:0}</style>
 {% endblock %}

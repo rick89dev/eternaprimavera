@@ -298,16 +298,14 @@ def contexto_producto(db, p) -> dict:
             "insumos_receta": [(i, unidades_receta(i.unidad)) for i in activos]}
 
 
-@router.post("/producto/{pid}/receta")
-async def guardar_receta(request: Request, pid: int, yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
-    """Reemplaza la receta del producto con los renglones del formulario (insumo, cantidad, unidad)."""
-    from .db import Producto, RecetaInsumo
-    p = o404(db.get(Producto, pid))
-    f = await request.form()
+def guardar_receta_form(db, pid: int, f) -> None:
+    """Reemplaza la receta del producto con los renglones r_insumo_i / r_cantidad_i / r_unidad_i del formulario."""
+    from .db import RecetaInsumo
     for r in receta(db, pid):
         db.delete(r)
+    db.flush()
     vistos = set()
-    for i in range(int(str(f.get("total", "0")) or 0)):
+    for i in range(int(str(f.get("r_total", "0")) or 0)):
         iid, cant, unidad = str(f.get(f"r_insumo_{i}", "")), numero(f.get(f"r_cantidad_{i}")), str(f.get(f"r_unidad_{i}", ""))
         ins = db.get(Insumo, int(iid)) if iid.isdigit() else None
         if not ins or not cant or cant <= 0 or ins.id in vistos:
@@ -315,6 +313,14 @@ async def guardar_receta(request: Request, pid: int, yo: Usuario = Depends(solo_
         vistos.add(ins.id)
         if unidad not in unidades_receta(ins.unidad):
             unidad = ins.unidad
-        db.add(RecetaInsumo(producto_id=p.id, insumo_id=ins.id, cantidad=cant, unidad=unidad))
+        db.add(RecetaInsumo(producto_id=pid, insumo_id=ins.id, cantidad=cant, unidad=unidad))
+
+
+@router.post("/producto/{pid}/receta")
+async def guardar_receta(request: Request, pid: int, yo: Usuario = Depends(solo_admin), db=Depends(get_db)):
+    """Guardar solo la receta (el editor del producto la manda junto con el producto)."""
+    from .db import Producto
+    p = o404(db.get(Producto, pid))
+    guardar_receta_form(db, p.id, await request.form())
     db.commit()
-    return RedirectResponse(f"/admin/producto/{pid}?ok=receta#receta", 303)
+    return RedirectResponse(f"/admin/producto/{pid}?ok=receta", 303)

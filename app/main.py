@@ -231,8 +231,9 @@ FORM = dict(nombre=Form(...), categoria=Form(...), condicion=Form("usado"), tall
 
 
 @app.get("/admin/nuevo", response_class=HTMLResponse, dependencies=[Depends(admin_requerido)])
-def admin_nuevo(request: Request):
-    return render(request, "admin/editar.html", p=None, ventas=[])
+def admin_nuevo(request: Request, db=Depends(get_db)):
+    from .insumos import contexto_producto
+    return render(request, "admin/editar.html", p=None, ventas=[], **contexto_producto(db, None))
 
 
 @app.post("/admin/nuevo", dependencies=[Depends(admin_requerido)])
@@ -249,7 +250,17 @@ async def admin_crear(request: Request, db=Depends(get_db), fotos: list[UploadFi
                      costo, piezas, origen, vendedor, destacado, visible, subcategoria, resumen, detalles)
     datos = [await f.read() for f in fotos if f.filename]
     p = catalogo.crear(db, fotos=datos, creado_por="admin", **campos)
+    await _guardar_receta(request, db, p)
     return RedirectResponse(f"/admin/producto/{p.id}?ok=1", 303)
+
+
+async def _guardar_receta(request: Request, db, p: Producto) -> None:
+    """La receta (insumos de una pieza) viene en el mismo formulario del producto; solo cuenta si se prepara."""
+    from .insumos import guardar_receta_form
+    f = await request.form()
+    if "r_total" in f and p.se_prepara:
+        guardar_receta_form(db, p.id, f)
+        db.commit()
 
 
 @app.get("/admin/producto/{pid}", response_class=HTMLResponse, dependencies=[Depends(admin_requerido)])
@@ -281,6 +292,7 @@ async def admin_guardar(request: Request, pid: int, db=Depends(get_db),
     catalogo.actualizar(db, p, **campos)
     catalogo.recalcular(db, p)
     db.commit()
+    await _guardar_receta(request, db, p)
     datos = [await f.read() for f in fotos if f.filename]
     if datos:
         catalogo.agregar_fotos(db, p, datos)
