@@ -28,7 +28,7 @@
 </details>
 
 <section class="finanzas finanzas-res">
-  <div class="fz-tarjeta"><small>Inversión total</small><b>{{ fin.inversion|pesos }}</b><span>mercancía {{ fin.mercancia|pesos }} + gastos {{ fin.gastos|pesos }}</span></div>
+  <div class="fz-tarjeta"><small>Inversión total</small><b>{{ fin.inversion|pesos }}</b><span>mercancía {{ fin.mercancia|pesos }} + gastos {{ fin.gastos|pesos }} + insumos {{ fin.insumos|pesos }}</span></div>
   <div class="fz-tarjeta"><small>Ventas</small><b>{{ fin.ventas|pesos }}</b><span>{{ fin.piezas_vendidas }} pieza(s){% if fin.ventas_consigna %} · {{ fin.ventas_consigna|pesos }} de consignación{% endif %}{% if fin.devoluciones %} · ya descontadas {{ fin.devoluciones|pesos }} en devoluciones{% endif %}</span></div>
   <div class="fz-tarjeta"><small>Recuperado</small><b>{{ fin.recuperado|pesos }}</b><span>de lo que pagaste por las piezas vendidas</span></div>
   <div class="fz-tarjeta {{ 'verde' if fin.ganancia > 0 }}"><small>Ganancia en ventas</small><b>{{ fin.ganancia|pesos }}</b><span>lo cobrado por encima del costo de las piezas</span></div>

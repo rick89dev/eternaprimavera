@@ -440,7 +440,7 @@ def eter_requerido(authorization: str = Header("")):
 def api_finanzas(db=Depends(get_db)):
     """Solo lectura, para Eter: los mismos números del resumen de inversión del admin."""
     f = catalogo.resumen_finanzas(db)
-    claves = ("inversion", "mercancia", "gastos", "ventas", "ganancia", "ganancia_neta",
+    claves = ("inversion", "mercancia", "gastos", "insumos", "ventas", "ganancia", "ganancia_neta",
               "recuperado", "por_recuperar", "balance", "recuperado_pct")
     return {k: f[k] for k in claves if k in f}
 

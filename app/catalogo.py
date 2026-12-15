@@ -253,18 +253,21 @@ def ventas_de(db: Session, producto_id: int) -> list[Venta]:
 
 def resumen_finanzas(db: Session) -> dict:
     """
-    Inversión total = mercancía (costo × piezas compradas, solo propias) + gastos de operación.
+    Inversión total = mercancía (costo × piezas compradas, solo propias) + gastos de operación + compras de insumos.
     Recuperado = el costo de las piezas propias ya vendidas.
     Ganancia = lo cobrado por encima del costo en piezas propias.
     Por recuperar = mercancía - recuperado (lo que tienes en piezas sin vender).
     Ganancia neta = ganancia - gastos.
     Balance = ventas de piezas propias - inversión total (negativo = números rojos).
     """
-    from .db import Gasto
+    from .db import Gasto, MovimientoInsumo
     productos = db.scalars(select(Producto)).all()
     mercancia = sum(p.invertido for p in productos)
     gastos = db.scalar(select(func.coalesce(func.sum(Gasto.monto), 0))) or 0
-    inversion = mercancia + gastos
+    # Lo pagado en compras de insumos (ingredientes, materiales) también es dinero puesto en la tienda.
+    insumos = round(db.scalar(select(func.coalesce(func.sum(MovimientoInsumo.costo), 0))
+                              .where(MovimientoInsumo.tipo == "compra")) or 0, 2)
+    inversion = mercancia + gastos + insumos
     sin_costo = sum(1 for p in productos if p.origen == "propio" and p.costo is None)
     ventas = db.scalars(select(Venta)).all()
     propias = [v for v in ventas if v.origen_producto != "consigna"]
@@ -277,6 +280,7 @@ def resumen_finanzas(db: Session) -> dict:
         "inversion": inversion,
         "mercancia": mercancia,
         "gastos": gastos,
+        "insumos": insumos,
         "ganancia_neta": ganancia - gastos,
         "ventas": sum(v.total for v in ventas),
         "ventas_consigna": consigna,
