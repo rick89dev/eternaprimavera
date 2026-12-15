@@ -431,6 +431,20 @@ def api_listar(q: str = "", db=Depends(get_db)):
     return [_json(p) for p in catalogo.todos_admin(db, q)[:50]]
 
 
+def eter_requerido(authorization: str = Header("")):
+    if not config.ETER_TOKEN or not secrets.compare_digest(authorization, f"Bearer {config.ETER_TOKEN}"):
+        raise HTTPException(401, "Token inválido")
+
+
+@app.get("/api/finanzas", dependencies=[Depends(eter_requerido)])
+def api_finanzas(db=Depends(get_db)):
+    """Solo lectura, para Eter: los mismos números del resumen de inversión del admin."""
+    f = catalogo.resumen_finanzas(db)
+    claves = ("inversion", "mercancia", "gastos", "ventas", "ganancia", "ganancia_neta",
+              "recuperado", "por_recuperar", "balance", "recuperado_pct")
+    return {k: f[k] for k in claves if k in f}
+
+
 @app.post("/api/productos/{pid}/estado", dependencies=[Depends(bot_requerido)])
 def api_estado(pid: int, visible: bool | None = Form(None), db=Depends(get_db)):
     p = _o404(db.get(Producto, pid))

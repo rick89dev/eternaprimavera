@@ -115,6 +115,8 @@ DEMO = os.getenv("DEMO", "") == "1"
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 IA_MODELO = os.getenv("IA_MODELO", "gpt-4o")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")  # Bearer para el bot de WhatsApp
+# Bearer de solo lectura para Eter (el asesor de finanzas): solo puede leer /api/finanzas. Vacío = apagado.
+ETER_TOKEN = os.getenv("ETER_TOKEN", "")
 
 # Mercado Pago (Checkout Pro)
 MP_ACCESS_TOKEN = os.getenv("MP_ACCESS_TOKEN", "")
