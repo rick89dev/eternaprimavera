@@ -22,6 +22,8 @@ from .ruta_admin import RutaAdmin  # noqa: E402
 app.add_middleware(OrigenVisita)  # recuerda de dónde llegó el visitante (Admin › Métricas › Ventas por canal)
 app.add_middleware(RutaAdmin)  # dentro de GZip: reescribe /admin a la ruta secreta (ADMIN_PATH) antes de comprimir
 app.add_middleware(GZipMiddleware, minimum_size=800)
+from .no_medir import NoMedir  # noqa: E402
+app.add_middleware(NoMedir)  # /no-contarme: los aparatos de la familia no se cuentan en las métricas
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 if (config.TIENDA_DIR / "static").is_dir():
     app.mount("/tienda", StaticFiles(directory=config.TIENDA_DIR / "static"), name="tienda")
