@@ -126,6 +126,8 @@ body.ep main{max-width:none}
 .ep-qty button{width:48px;height:48px;border:0;background:#fbf2ec;font-size:22px;font-weight:800;color:var(--ink)}
 .ep-qty input{width:74px;border:0;text-align:center;font:800 19px Nunito,sans-serif;-moz-appearance:textfield}
 .ep-qty input::-webkit-inner-spin-button,.ep-qty input::-webkit-outer-spin-button{-webkit-appearance:none}
+.ep-campo{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:12px;font:600 15px Nunito,sans-serif;color:var(--ink);background:#fff}
+textarea.ep-campo{resize:vertical}
 .ep-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed var(--line);padding-top:12px;margin-top:4px;color:#5a4646}
 .ep-total b{font-size:23px;color:var(--ink)}
 .ep-nota{font-size:13px;color:var(--muted);margin:2px 0 0;line-height:1.5}

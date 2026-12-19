@@ -9,8 +9,10 @@
     {% if clave %}
     <form class="ep-orden"><label>Ordenar <select name="orden" onchange="this.form.submit()">
       <option value="nuevos" {{ 'selected' if orden == 'nuevos' }}>Más recientes</option>
+      {% if productos|rejectattr('se_prepara')|list %}
       <option value="precio_asc" {{ 'selected' if orden == 'precio_asc' }}>Menor precio</option>
       <option value="precio_desc" {{ 'selected' if orden == 'precio_desc' }}>Mayor precio</option>
+      {% endif %}
     </select></label></form>
     {% endif %}
   </div>

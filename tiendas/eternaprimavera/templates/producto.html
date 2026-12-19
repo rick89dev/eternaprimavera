@@ -2,10 +2,11 @@
 {% from "_tarjeta.html" import tarjeta %}
 {% block titulo %}{{ p.nombre }} · {{ cfg.NOMBRE }}{% endblock %}
 {% block meta %}{{ p.resumen or p.descripcion[:150] }}{% endblock %}
-{% block og_titulo %}{{ p.nombre }} · {{ p.precio|pesos }} · {{ cfg.NOMBRE }}{% endblock %}
+{% block og_titulo %}{{ p.nombre }}{% if not p.se_prepara %} · {{ p.precio|pesos }}{% endif %} · {{ cfg.NOMBRE }}{% endblock %}
 {% block og_imagen_meta %}{% if p.foto %}<meta property="og:image" content="{{ request.base_url }}{{ p.foto[1:] }}">{% endif %}{% endblock %}
 {% block jsonld %}{% set raiz = request.base_url|string %}
 {% set imgs = [] %}{% for f in p.fotos %}{% set _ = imgs.append(("https:" ~ f.url) if f.url.startswith("//") else (f.url if f.url.startswith("http") else raiz ~ f.url.lstrip("/"))) %}{% endfor %}
+{#- Gelatinas: precio solo por cotización, así que la ficha no lleva oferta con precio -#}
 {% set ficha = {"@context": "https://schema.org", "@type": "Product", "name": p.nombre, "sku": p.sku,
   "description": (p.descripcion or p.resumen or p.nombre)[:5000], "category": p.categoria_nombre ~ ((" > " ~ p.subcategoria_nombre) if p.subcategoria_nombre else ""),
   "image": imgs or [raiz ~ "tienda/apple-touch-icon.png"], "brand": {"@type": "Brand", "name": cfg.NOMBRE},
@@ -16,11 +17,12 @@
 {% set migas = [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": raiz},
   {"@type": "ListItem", "position": 2, "name": p.categoria_nombre, "item": raiz ~ "categoria/" ~ p.categoria}] %}
 {% if p.subcategoria_nombre %}{% set _ = migas.append({"@type": "ListItem", "position": 3, "name": p.subcategoria_nombre, "item": raiz ~ "categoria/" ~ p.categoria ~ "/" ~ p.subcategoria}) %}{% endif %}
+{% if p.se_prepara %}{% set _ = ficha.pop("offers") %}{% endif %}
 <script type="application/ld+json">{{ ficha|tojson }}</script>
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": migas}|tojson }}</script>
 {% endblock %}
 {% block contenido %}
-{#- Gelatinas (se preparan al pedir): cotizador y fecha con anticipación. Artículos de fiesta: piezas en existencia. -#}
+{#- Gelatinas (se preparan al pedir): sin precio, se cotizan por WhatsApp. Artículos de fiesta: piezas en existencia con precio. -#}
 {% set prep = p.se_prepara %}{% set unidad = 'gelatina' if prep else 'pieza' %}{% set agotado = not prep and p.disponibles <= 0 %}
 <section class="ep-sec">
   <div class="ep-migas"><a href="/" class="ep-volver">← Catálogo</a> <a href="/categoria/{{ p.categoria }}">{{ p.categoria_nombre }}</a> › <b>{{ p.nombre }}</b></div>
@@ -39,10 +41,30 @@
       <div class="ep-cat">{{ p.categoria_nombre }}</div>
       <h1>{{ p.nombre }}</h1>
       {% if p.resumen %}<p class="ep-resumen">{{ p.resumen }}</p>{% endif %}
-      <div class="ep-unit">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <small>MXN por {{ unidad }}</small></div>
+      {% if not prep %}<div class="ep-unit">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <small>MXN por {{ unidad }}</small></div>{% endif %}
 
       <div class="ep-cotizador">
-        {% if agotado %}
+        {% if prep %}
+        <h3>Cotiza tu gelatina</h3>
+        <p class="ep-nota">El precio depende del tamaño, la cantidad y la decoración. Cuéntanos qué necesitas y te mandamos tu cotización.</p>
+        <label for="cantidad">¿Cuántas gelatinas quieres?</label>
+        <div class="ep-qty">
+          <button type="button" id="qMenos" aria-label="Menos">−</button>
+          <input type="number" id="cantidad" min="1" max="200" value="1" inputmode="numeric">
+          <button type="button" id="qMas" aria-label="Más">+</button>
+        </div>
+        <label for="cFecha">¿Para qué fecha?</label>
+        <input type="date" id="cFecha" class="ep-campo">
+        <label for="cDetalles">Detalles (opcional)</label>
+        <textarea id="cDetalles" class="ep-campo" rows="3" placeholder="Colores, nombre, sabor, tamaño…"></textarea>
+        {% if cfg.WHATSAPP %}
+        <a class="ep-btn ancho" id="cotizar" data-wa="cotizar" target="_blank" rel="noopener"
+          href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', quiero cotizar ' ~ p.nombre ~ ' (' ~ p.sku ~ ')') }}">💬 Cotizar por WhatsApp</a>
+        {% else %}
+        <p class="ep-nota"><b>Muy pronto podrás pedir tu cotización desde aquí.</b></p>
+        {% endif %}
+        {% if cfg.ANTICIPACION_DIAS %}<p class="ep-nota">📅 Pide con al menos {{ cfg.ANTICIPACION_DIAS }} días de anticipación.</p>{% endif %}
+        {% elif agotado %}
         <h3>Agotado por ahora</h3>
         <p class="ep-nota">Escríbenos por WhatsApp y te avisamos cuando vuelva a haber.</p>
         {% else %}
@@ -62,7 +84,7 @@
         <p class="ep-nota">{% if not prep %}✅ {{ p.disponibles }} en existencia.<br>{% endif %}📅 Eliges la fecha de entrega en el siguiente paso{% if dias %} (mínimo {{ dias }} día{{ 's' if dias > 1 }}){% endif %}.{% if cfg.PAGO_EN_LINEA %}<br>🔒 Pago seguro con Mercado Pago.{% endif %}</p>
         {% endif %}
       </div>
-      {% if cfg.WHATSAPP %}
+      {% if cfg.WHATSAPP and not prep %}
       <a class="ep-preguntar" data-wa="producto" data-id="{{ p.id }}" data-sku="{{ p.sku }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio }}" target="_blank" rel="noopener" href="https://wa.me/{{ cfg.WHATSAPP }}?text={{ quote('Hola ' ~ cfg.NOMBRE ~ ', quiero preguntar por ' ~ p.nombre ~ ' (' ~ p.sku ~ ')') }}">💬 Preguntar por WhatsApp</a>
       {% endif %}
     </div>
@@ -77,11 +99,12 @@
       <h2>Detalles</h2>
       <ul class="ep-specs">
         {% for k, v in p.detalles_lista %}<li><b>{{ k }}</b><span>{{ v }}</span></li>{% endfor %}
-        <li><b>Precio</b><span>{{ p.precio|pesos }} MXN por {{ unidad }}</span></li>
         {% if prep %}
+        <li><b>Precio</b><span>Se cotiza según cantidad y decoración</span></li>
         {% if cfg.ANTICIPACION_DIAS %}<li><b>Anticipación</b><span>Mínimo {{ cfg.ANTICIPACION_DIAS }} días</span></li>{% endif %}
         <li><b>Personalización</b><span>Colores, nombre y detalles en las notas del pedido</span></li>
         {% else %}
+        <li><b>Precio</b><span>{{ p.precio|pesos }} MXN por {{ unidad }}</span></li>
         <li><b>Disponibles</b><span>{{ p.disponibles if p.disponibles > 0 else 'Agotado' }}</span></li>
         {% endif %}
         <li><b>Entrega</b><span>{{ cfg.ENTREGA_CIUDAD }}; acordamos lugar y hora por WhatsApp</span></li>
@@ -101,9 +124,34 @@
 {% block scripts %}
 {% set prep = p.se_prepara %}{% set unidad = 'gelatina' if prep else 'pieza' %}{% set agotado = not prep and p.disponibles <= 0 %}
 <script>
-window.rbEvento && rbEvento("view_item", {currency: "MXN", value: {{ p.precio }}, items: [{item_id: {{ p.sku|tojson }}, item_name: {{ p.nombre|tojson }}, price: {{ p.precio }}, quantity: 1}]});
+{% if prep %}window.rbEvento && rbEvento("view_item", {currency: "MXN", items: [{item_id: {{ p.sku|tojson }}, item_name: {{ p.nombre|tojson }}, quantity: 1}]});
+{% else %}window.rbEvento && rbEvento("view_item", {currency: "MXN", value: {{ p.precio }}, items: [{item_id: {{ p.sku|tojson }}, item_name: {{ p.nombre|tojson }}, price: {{ p.precio }}, quantity: 1}]});{% endif %}
 </script>
-{% if not agotado %}<script>
+{% if prep %}<script>
+(() => {
+  const q = document.getElementById("cantidad"), f = document.getElementById("cFecha"), d = document.getElementById("cDetalles");
+  const minimo = new Date(); minimo.setDate(minimo.getDate() + {{ cfg.ANTICIPACION_DIAS or 0 }});
+  f.min = minimo.toLocaleDateString("en-CA");
+  const pinta = () => { q.value = Math.max(1, Math.min(200, parseInt(q.value) || 1)); };
+  document.getElementById("qMenos").onclick = () => { q.value = (+q.value || 1) - 1; pinta(); };
+  document.getElementById("qMas").onclick = () => { q.value = (+q.value || 0) + 1; pinta(); };
+  q.addEventListener("change", pinta);
+  const a = document.getElementById("cotizar");
+  if (!a) return;
+  const base = a.href.split("?")[0], nombre = {{ ('Hola ' ~ cfg.NOMBRE ~ ', quiero cotizar ' ~ p.nombre ~ ' (' ~ p.sku ~ ')')|tojson }};
+  const larga = s => new Date(s + "T12:00").toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const arma = () => {
+    pinta();
+    const n = +q.value;
+    let t = `${nombre}.\nCantidad: ${n} gelatina${n > 1 ? "s" : ""}`;
+    if (f.value) t += `\nFecha: ${larga(f.value)}`;
+    if (d.value.trim()) t += `\nDetalles: ${d.value.trim()}`;
+    a.href = base + "?text=" + encodeURIComponent(t);
+  };
+  [q, f, d].forEach(x => x.addEventListener("input", arma));
+  a.addEventListener("click", arma);   // corre antes de que se abra el enlace
+})();
+</script>{% elif not agotado %}<script>
 (() => {
   const precio = {{ p.precio }}, max = {{ [p.disponibles, 200]|min }}, unidad = {{ unidad|tojson }};
   const q = document.getElementById("cantidad"), btn = document.getElementById("agregar");

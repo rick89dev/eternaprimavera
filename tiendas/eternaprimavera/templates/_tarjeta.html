@@ -8,7 +8,8 @@
     <b>{{ p.nombre }}</b>
     {% if p.resumen %}<small>{{ p.resumen }}</small>{% endif %}
     <span class="ep-card-pie">
-      <span class="ep-precio">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <em>c/u</em></span>
+      {% if p.se_prepara %}<span class="ep-precio"><em>Precio según tu pedido</em></span>
+      {% else %}<span class="ep-precio">{% if p.precio_antes and p.precio_antes > p.precio %}<s>{{ p.precio_antes|pesos }}</s> {% endif %}{{ p.precio|pesos }} <em>c/u</em></span>{% endif %}
       <span class="ep-chip">Cotizar</span>
     </span>
   </span>
